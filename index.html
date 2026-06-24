@@ -1,0 +1,2939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>干饭助手 v2.0</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%23FFE8D6'/%3E%3Cpath d='M28 72 C28 58 42 50 60 50 C78 50 92 58 92 72 L88 82 C88 88 75 94 60 94 C45 94 32 88 32 82 Z' fill='%23FF8E53'/%3E%3Cellipse cx='60' cy='68' rx='26' ry='8' fill='%23FFFDF9'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            warm: { 50: '#FFF7ED', 100: '#FFEDD5', 200: '#FED7AA', 400: '#FB923C', 500: '#FF8E53', 600: '#EA580C' },
+            peach: { DEFAULT: '#FFE8D6', dark: '#FFD6BA' },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-top: #FFFDF9;
+      --bg-bottom: #FFF9F0;
+      --warm: #FF8E53;
+      --warm-deep: #EA580C;
+      --warm-soft: #FFEDD5;
+      --warm-header: #FFE8D6;
+      --text: #44403c;
+      --text-soft: #78716c;
+    }
+    body {
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      min-height: 100dvh;
+      overscroll-behavior: none;
+      color: var(--text);
+    }
+    .logo-mark {
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      font-size: 1.4rem;
+      color: #292524;
+    }
+    .logo-mark span { color: var(--warm); }
+    /* ─── Landing（Tasty 分区 + 卡片入口） ─── */
+    #landingPage {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      overflow: hidden;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      background: linear-gradient(180deg, var(--bg-top) 55%, var(--warm-soft) 55%);
+    }
+    #landingPage.fade-out {
+      opacity: 0;
+      transform: scale(0.98);
+      pointer-events: none;
+    }
+    .landing-inner {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      padding: 1.5rem 1.25rem 2rem;
+      display: flex;
+      flex-direction: column;
+      max-width: 28rem;
+      margin: 0 auto;
+    }
+    .landing-top-bar {
+      background: var(--warm-header);
+      margin: -1.5rem -1.25rem 0;
+      padding: 1rem 1.25rem;
+      border-radius: 0 0 1.5rem 1.5rem;
+      box-shadow: 0 4px 20px rgba(255, 142, 83, 0.08);
+    }
+    .landing-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a8a29e;
+    }
+    .landing-hero { padding: 1.25rem 0 1.5rem; }
+    .landing-logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+    .landing-logo {
+      width: 7.5rem;
+      height: 7.5rem;
+      border-radius: 1.75rem;
+      box-shadow: 0 12px 32px rgba(255, 142, 83, 0.22);
+      animation: logo-float 3s ease-in-out infinite;
+    }
+    @keyframes logo-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .header-logo {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.5rem;
+      flex-shrink: 0;
+    }
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: auto;
+      padding-bottom: 1.5rem;
+    }
+    .entry-card {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      text-align: center;
+      transition: transform 0.15s;
+    }
+    .entry-card:active { transform: scale(0.96); }
+    .entry-card-visual {
+      aspect-ratio: 1;
+      border-radius: 1rem;
+      margin-bottom: 0.5rem;
+      box-shadow: 0 8px 24px rgba(255, 142, 83, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+    }
+    .entry-card-visual.wheel { background: linear-gradient(145deg, #FB923C, #F472B6); }
+    .entry-card-visual.dishes { background: linear-gradient(145deg, #FBBF24, #FB923C); }
+    .entry-card-visual.alarm { background: linear-gradient(145deg, #4ADE80, #38BDF8); }
+    .entry-card span {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .btn-enter-primary {
+      display: none;
+    }
+    /* ─── App shell（Tasty 顶栏 + 卡片内容区） ─── */
+    .warm-header-bar {
+      background: var(--warm-header);
+      box-shadow: 0 2px 16px rgba(255, 142, 83, 0.1);
+    }
+    .surface-card, .cream-card {
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 1.25rem;
+      box-shadow: 0 8px 30px rgba(255, 142, 83, 0.08);
+      border: 0;
+    }
+    .capsule {
+      border-radius: 9999px;
+      background: var(--warm-soft);
+      color: var(--text-soft);
+      transition: all 0.15s;
+      border: 0;
+    }
+    .capsule:active { transform: scale(0.95); }
+    .capsule-on {
+      background: linear-gradient(135deg, var(--warm), var(--warm-deep));
+      color: white;
+      box-shadow: 0 4px 14px rgba(255, 142, 83, 0.35);
+    }
+    .capsule-on:active { transform: scale(0.95); }
+    .float-nav {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 1rem;
+      right: 1rem;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 9999px;
+      box-shadow: 0 8px 32px rgba(255, 142, 83, 0.12);
+      border: 0;
+      max-width: 24rem;
+      margin: 0 auto;
+    }
+    .tab-btn.active { color: var(--warm-deep); }
+    .tab-btn.active .tab-dot {
+      background: linear-gradient(90deg, var(--warm), #F472B6);
+      width: 1.25rem;
+    }
+    .tab-dot {
+      width: 0.35rem;
+      height: 0.35rem;
+      border-radius: 9999px;
+      background: #d6d3d1;
+      transition: all 0.2s;
+    }
+    .wallet-btn.active { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
+    .wallet-btn.active-all { background: linear-gradient(135deg, var(--warm), var(--warm-deep)); color: white; }
+    .wallet-btn.active-rich { background: linear-gradient(135deg, #FBBF24, #F59E0B); color: white; }
+    .quick-import-btn {
+      background: var(--warm-soft);
+      border: 0;
+      border-radius: 1rem;
+      transition: all 0.15s;
+    }
+    .quick-import-btn:active { transform: scale(0.98); }
+    .wheel-pointer { filter: drop-shadow(0 2px 6px rgba(255, 142, 83, 0.35)); }
+    @keyframes pop-in {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-pop { animation: pop-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes bounce-soft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .alarm-bounce { animation: bounce-soft 0.6s ease infinite; }
+    .tag-chip input:checked + span {
+      background: linear-gradient(135deg, var(--warm), var(--warm-deep));
+      color: white;
+      border-color: transparent;
+    }
+    .import-tag-chip input:checked + span {
+      background: linear-gradient(135deg, var(--warm), var(--warm-deep));
+      color: white;
+      border-color: transparent;
+    }
+    .tag-pill-builtin {
+      background: var(--warm-soft);
+      border-color: transparent;
+      color: var(--warm-deep);
+    }
+    .onboard-opt.selected {
+      background: var(--warm-soft);
+      box-shadow: inset 0 0 0 2px var(--warm);
+    }
+    .weekday-btn {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 0;
+      background: var(--warm-soft);
+      color: var(--text-soft);
+      transition: all 0.15s;
+    }
+    .weekday-btn.active {
+      background: linear-gradient(135deg, var(--warm), var(--warm-deep));
+      color: white;
+      box-shadow: 0 4px 12px rgba(255, 142, 83, 0.3);
+    }
+    .weekday-btn:active { transform: scale(0.95); }
+    .custom-audio-label { cursor: pointer; white-space: nowrap; }
+    .health-btn.active {
+      background: linear-gradient(135deg, var(--warm), var(--warm-deep));
+      color: white;
+    }
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      pointer-events: none;
+    }
+    input, select, textarea {
+      border: 0 !important;
+      background: var(--warm-soft);
+      border-radius: 0.75rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(255, 142, 83, 0.45);
+    }
+    .btn-warm {
+      background: linear-gradient(135deg, var(--warm), var(--warm-deep));
+      color: white;
+      border-radius: 9999px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(255, 142, 83, 0.3);
+    }
+    .btn-warm:active { transform: scale(0.95); }
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #a8a29e;
+    }
+    .advice-card {
+      border-radius: 1rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.8rem;
+      line-height: 1.55;
+    }
+    .advice-warn { background: #FEF3C7; color: #92400E; }
+    .advice-tip { background: var(--warm-soft); color: var(--warm-deep); }
+    .advice-good { background: #DCFCE7; color: #166534; }
+    .advice-info { background: #F5F5F4; color: #57534e; }
+    .meal-log-item:last-child { border-bottom: 0; }
+    .week-day-block { padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid #FFF5EB; }
+    .week-day-block:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+    .week-day-title { font-size: 0.75rem; font-weight: 700; color: var(--warm-deep); margin-bottom: 0.5rem; }
+    .week-meal-line {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      padding: 0.35rem 0;
+      font-size: 0.8rem;
+    }
+    .week-meal-slot { color: #a8a29e; font-size: 0.7rem; width: 2rem; flex-shrink: 0; }
+    .week-meal-name { color: #44403c; font-weight: 500; flex: 1; min-width: 0; }
+    .week-meal-empty { font-size: 0.75rem; color: #a8a29e; font-style: italic; padding: 0.25rem 0; }
+    .verdict-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .verdict-good { background: #DCFCE7; color: #166534; }
+    .verdict-tip { background: var(--warm-soft); color: var(--warm-deep); }
+    .verdict-warn { background: #FEF3C7; color: #92400E; }
+    .eat-more-card {
+      background: #FFFDF9;
+      border-radius: 1rem;
+      padding: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .week-nav-btn {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 9999px;
+      background: var(--warm-soft);
+      color: var(--warm-deep);
+      font-size: 1rem;
+      line-height: 1;
+      border: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .week-nav-btn:disabled { opacity: 0.35; }
+    .week-nav-btn:active:not(:disabled) { transform: scale(0.92); }
+    .care-quote-card {
+      position: relative;
+      background: linear-gradient(135deg, #FF8E53 0%, #FFB088 45%, #FFC4D6 100%);
+      border-radius: 1.25rem;
+      padding: 1.25rem 1rem 2.75rem;
+      margin-bottom: 0.75rem;
+      box-shadow: 0 10px 28px rgba(255, 142, 83, 0.22);
+      text-align: center;
+      overflow: hidden;
+    }
+    .care-quote-icon {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.875rem;
+      font-size: 1.125rem;
+      line-height: 1;
+      opacity: 0.92;
+    }
+    .care-quote-text {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: #fff;
+      font-weight: 500;
+      padding: 0 0.5rem;
+      min-height: 2.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.22s ease;
+      text-shadow: 0 1px 2px rgba(180, 60, 20, 0.12);
+    }
+    .care-quote-refresh {
+      position: absolute;
+      right: 0.625rem;
+      bottom: 0.625rem;
+      font-size: 0.65rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 9999px;
+      border: 0;
+      background: rgba(255, 255, 255, 0.28);
+      color: #fff;
+      backdrop-filter: blur(6px);
+      font-weight: 500;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .care-quote-refresh:active { transform: scale(0.94); background: rgba(255, 255, 255, 0.38); }
+  </style>
+</head>
+<body class="font-sans text-stone-700 pb-28">
+
+  <!-- 入口页 -->
+  <div id="landingPage">
+    <div class="landing-inner">
+      <div class="landing-top-bar flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="header-logo" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="120" height="120" rx="28" fill="#FFE8D6"/>
+            <path d="M28 72 C28 58 42 50 60 50 C78 50 92 58 92 72 L88 82 C88 88 75 94 60 94 C45 94 32 88 32 82 Z" fill="#FF8E53"/>
+            <ellipse cx="60" cy="68" rx="26" ry="8" fill="#FFFDF9"/>
+            <path d="M78 38 L86 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M82 38 L90 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M42 38 L34 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M38 38 L30 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div class="logo-mark">干饭<span>.</span></div>
+        </div>
+        <span class="landing-label">Campus Meal</span>
+      </div>
+      <div class="landing-hero">
+        <div class="landing-logo-wrap">
+          <svg class="landing-logo" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="干饭助手">
+            <defs>
+              <linearGradient id="logoBg" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFE8D6"/>
+                <stop offset="1" stop-color="#FFEDD5"/>
+              </linearGradient>
+              <linearGradient id="bowlGrad" x1="30" y1="55" x2="90" y2="95" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FF8E53"/>
+                <stop offset="1" stop-color="#EA580C"/>
+              </linearGradient>
+              <linearGradient id="riceGrad" x1="40" y1="58" x2="80" y2="78" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FFFDF9"/>
+                <stop offset="1" stop-color="#FED7AA"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="120" rx="28" fill="url(#logoBg)"/>
+            <ellipse cx="60" cy="78" rx="34" ry="10" fill="#FF8E53" opacity="0.15"/>
+            <path d="M28 72 C28 58 42 50 60 50 C78 50 92 58 92 72 L88 82 C88 88 75 94 60 94 C45 94 32 88 32 82 Z" fill="url(#bowlGrad)"/>
+            <ellipse cx="60" cy="68" rx="26" ry="8" fill="url(#riceGrad)"/>
+            <path d="M44 66 Q48 60 52 66 M56 64 Q60 58 64 64 M68 66 Q72 60 76 66" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M78 38 L86 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M82 38 L90 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M42 38 L34 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M38 38 L30 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M48 44 C52 36 56 32 60 30 C64 32 68 36 72 44" stroke="#FB923C" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.7"/>
+            <path d="M54 40 C57 34 60 32 63 34" stroke="#FB923C" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.5"/>
+            <circle cx="88" cy="32" r="5" fill="#F472B6" opacity="0.85"/>
+            <circle cx="32" cy="36" r="4" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <h1 class="text-[1.35rem] font-bold text-stone-800 leading-snug mb-2 text-center">食堂那么大，总有一款属于今天的你。</h1>
+        <p class="text-sm font-normal text-stone-500 leading-relaxed text-center">导入你的菜单，转动命运，向纠结说再见。</p>
+      </div>
+      <p class="section-label mb-3">选择要做的事</p>
+      <div class="entry-grid">
+        <button type="button" data-enter="wheel" class="entry-card">
+          <div class="entry-card-visual wheel">🎡</div>
+          <span>今天吃啥</span>
+        </button>
+        <button type="button" data-enter="dishes" class="entry-card">
+          <div class="entry-card-visual dishes">📋</div>
+          <span>菜品管理</span>
+        </button>
+        <button type="button" data-enter="alarm" class="entry-card">
+          <div class="entry-card-visual alarm">⏰</div>
+          <span>干饭闹钟</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <div id="appShell" class="hidden">
+
+  <!-- Header（Tasty 式暖色顶栏） -->
+  <header class="sticky top-0 z-30 warm-header-bar">
+    <div class="px-4 py-3 flex items-center gap-3 max-w-lg mx-auto">
+      <button type="button" id="backToLanding" class="flex items-center gap-2">
+        <svg class="header-logo" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="120" height="120" rx="28" fill="#FFE8D6"/>
+          <path d="M28 72 C28 58 42 50 60 50 C78 50 92 58 92 72 L88 82 C88 88 75 94 60 94 C45 94 32 88 32 82 Z" fill="#FF8E53"/>
+          <ellipse cx="60" cy="68" rx="26" ry="8" fill="#FFFDF9"/>
+          <path d="M78 38 L86 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+          <path d="M82 38 L90 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+          <path d="M42 38 L34 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+          <path d="M38 38 L30 28" stroke="#78716c" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="logo-mark">干饭<span>.</span></span>
+      </button>
+      <div id="peakBadge" class="ml-auto hidden text-xs bg-white/80 text-[#EA580C] px-2.5 py-1 rounded-full font-medium whitespace-nowrap">高峰</div>
+    </div>
+  </header>
+
+  <main class="px-4 max-w-lg mx-auto">
+
+    <!-- Tab 1: 今天吃啥 -->
+    <section id="tab-wheel" class="tab-panel">
+      <div id="careQuoteCard" class="care-quote-card">
+        <span class="care-quote-icon" aria-hidden="true">🍚</span>
+        <p id="careQuoteText" class="care-quote-text"></p>
+        <button type="button" id="careQuoteRefresh" class="care-quote-refresh">换一句 🔄</button>
+      </div>
+
+      <div id="dietTipBanner" class="hidden cream-card px-4 py-2.5 mb-3 text-xs text-stone-600 font-medium cursor-pointer"></div>
+      <div id="careBanner" class="hidden cream-card px-4 py-2.5 mb-3 text-xs text-stone-600 font-medium"></div>
+
+      <div id="healthBar" class="cream-card px-3 py-3 mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs text-stone-400">身体状态</p>
+          <button type="button" id="gotoDiary" class="text-xs text-[#EA580C] font-medium">饮食分析 →</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-health="spicy" class="health-btn capsule px-2.5 py-1.5 text-xs font-medium">🔥 刚吃了太辣的</button>
+          <button type="button" data-health="fried" class="health-btn capsule px-2.5 py-1.5 text-xs font-medium">🍟 吃了油炸有负罪感</button>
+          <button type="button" data-health="sugar" class="health-btn capsule px-2.5 py-1.5 text-xs font-medium">🍰 今天糖分超标</button>
+          <button type="button" data-health="reset" class="health-btn capsule px-2.5 py-1.5 text-xs font-medium">恢复正常</button>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <p class="text-xs text-stone-400 mb-2">筛选</p>
+        <div id="filterBar" class="flex flex-wrap gap-2"></div>
+      </div>
+      <div class="mb-4">
+        <p class="text-xs text-stone-400 mb-2">钱包</p>
+        <div id="walletBar" class="flex flex-wrap gap-2"></div>
+        <div id="budgetCustomRow" class="hidden mt-2.5 cream-card px-3 py-2.5 flex items-center gap-2 flex-wrap">
+          <span id="budgetCustomLabel" class="text-xs text-stone-400 shrink-0"></span>
+          <div class="flex items-center gap-1">
+            <span class="text-sm text-emerald-600 font-medium">¥</span>
+            <input type="number" id="budgetCustomInput" min="1" max="99" step="1" class="w-16 text-center py-1 text-sm font-medium" />
+          </div>
+          <span id="budgetCustomSuffix" class="text-xs text-stone-400"></span>
+        </div>
+      </div>
+      <div class="mb-4 cream-card px-3 py-2.5">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-xs text-stone-400 shrink-0">食堂规模</span>
+          <button id="retakeOnboarding" type="button" class="text-xs text-stone-400 underline underline-offset-2">重新测评</button>
+        </div>
+        <select id="cafeteriaSize" class="w-full text-xs px-2 py-1.5 mb-1">
+          <option value="small">小食堂（×1.2）</option>
+          <option value="normal">普通食堂（×1.0）</option>
+          <option value="large">大食堂（×0.85）</option>
+        </select>
+        <p id="cafeteriaSizeHint" class="text-xs text-stone-400"></p>
+        <p id="calibrationStatus" class="text-xs text-stone-400 mt-1"></p>
+      </div>
+
+      <div class="cream-card p-4 mb-4">
+        <div class="relative flex justify-center items-center">
+          <canvas id="wheelCanvas" width="300" height="300" class="max-w-[min(300px,85vw)] h-auto"></canvas>
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 z-10 wheel-pointer">
+            <svg width="28" height="36" viewBox="0 0 28 36">
+              <path d="M14 36 L4 8 Q14 0 24 8 Z" fill="#FF8E53" stroke="#fff" stroke-width="2"/>
+            </svg>
+          </div>
+          <button id="spinBtn" class="absolute w-20 h-20 rounded-full btn-warm text-sm shadow-lg border-4 border-white active:scale-95 transition-transform disabled:opacity-40 disabled:cursor-not-allowed">
+            开始<br/>抽奖
+          </button>
+        </div>
+        <p id="wheelHint" class="text-center text-xs text-stone-400 mt-3"><span id="wheelCount">0</span> 道候选<span id="skipHint" class="hidden text-stone-500"> · 跳过 <span id="skipCount">0</span></span></p>
+      </div>
+
+      <div id="emptyWheelTip" class="hidden surface-card p-6 text-center">
+        <p id="emptyWheelTitle" class="text-stone-700 text-sm font-medium"></p>
+        <p id="emptyWheelDesc" class="text-stone-400 text-xs mt-1"></p>
+      </div>
+
+      <div class="cream-card px-4 py-3 mb-4">
+        <p class="section-label mb-2">设置 · 关怀文案</p>
+        <p class="text-xs text-stone-400 mb-2">每行一条，保存后在顶部卡片随机展示</p>
+        <textarea id="careMessagesInput" rows="8" placeholder="每行输入一条关怀文案…" class="w-full text-sm px-3 py-2 mb-2 resize-y leading-relaxed"></textarea>
+        <div class="flex gap-2">
+          <button type="button" id="saveCareMessages" class="flex-1 py-2.5 rounded-full btn-warm text-xs active:scale-[0.98] transition-transform">保存文案</button>
+          <button type="button" id="resetCareMessages" class="shrink-0 py-2.5 px-4 rounded-full bg-[#FFF5EB] text-stone-600 text-xs font-medium active:scale-[0.98] transition-transform">恢复默认</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 菜品管理 -->
+    <section id="tab-dishes" class="tab-panel hidden">
+      <div class="cream-card p-4 mb-4">
+        <label class="text-sm font-medium text-stone-700 mb-2 block">一键导入</label>
+        <div class="space-y-2">
+          <button type="button" data-pack="classic" class="quick-import-btn w-full text-left px-4 py-3">
+            <span class="block text-sm font-medium text-stone-800">经典食堂</span>
+          </button>
+          <button type="button" data-pack="light" class="quick-import-btn w-full text-left px-4 py-3">
+            <span class="block text-sm font-medium text-stone-800">轻食健康</span>
+          </button>
+          <button type="button" data-pack="northeast" class="quick-import-btn w-full text-left px-4 py-3">
+            <span class="block text-sm font-medium text-stone-800">东北乱炖</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cream-card p-4 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-sm font-medium text-stone-700">分类标签</label>
+        </div>
+        <div id="tagManageList" class="flex flex-wrap gap-2 mb-3 min-h-[2rem]"></div>
+        <div class="flex gap-2">
+          <input id="newTagInput" type="text" maxlength="8" placeholder="新标签" class="flex-1 px-3 py-2 text-sm" />
+          <button id="addTagBtn" class="shrink-0 px-4 py-2 rounded-full btn-warm text-sm active:scale-95 transition-transform">添加</button>
+        </div>
+      </div>
+
+      <div class="cream-card p-4 mb-4">
+        <label class="block text-sm font-medium text-stone-700 mb-2">批量导入</label>
+        <textarea id="importText" rows="4" placeholder="每行一个，或逗号分隔" class="w-full px-3 py-2 text-sm resize-none"></textarea>
+        <div id="importTagPicker" class="flex flex-wrap gap-1.5 my-3"></div>
+        <button id="importBtn" class="w-full py-2.5 rounded-full btn-warm text-sm active:scale-[0.98] transition-transform">
+          导入菜品
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold text-stone-800">我的菜单</h2>
+        <span id="dishCount" class="text-xs bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">0 道</span>
+      </div>
+      <div id="dishList" class="space-y-3"></div>
+      <div id="emptyDishTip" class="hidden text-center py-10 text-stone-400 text-sm">
+        <div class="text-4xl mb-2">📋</div>
+        暂无菜品
+      </div>
+    </section>
+
+    <!-- Tab 3: 饮食记录 -->
+    <section id="tab-diary" class="tab-panel hidden">
+      <div class="cream-card px-4 py-3 mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-lg font-bold text-stone-800">今日饮食</h2>
+          <span id="diaryTodayDate" class="text-xs text-stone-400"></span>
+        </div>
+        <div id="todayMealList" class="divide-y divide-[#FFF5EB]"></div>
+        <p id="todayMealEmpty" class="hidden text-xs text-stone-400 text-center py-4">今天还没有记录<br/>抽中菜品后点「好嘞，冲」会自动记下</p>
+      </div>
+
+      <div class="cream-card px-4 py-3 mb-3">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-lg font-bold text-stone-800">本周吃了啥</h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="weekPrev" class="week-nav-btn" aria-label="上一周">‹</button>
+            <span id="weekRangeLabel" class="text-xs text-stone-500 min-w-[7rem] text-center"></span>
+            <button type="button" id="weekNext" class="week-nav-btn" aria-label="下一周">›</button>
+          </div>
+        </div>
+        <div id="weeklyMealList"></div>
+        <p id="weeklyMealEmpty" class="hidden text-xs text-stone-400 text-center py-6">这一周还没有饮食记录</p>
+      </div>
+
+      <div class="cream-card px-4 py-3 mb-3">
+        <p class="section-label mb-2">本周总结</p>
+        <div id="weekSummaryEmpty" class="hidden text-xs text-stone-400 py-3">有记录后，会在这里分析这周吃得健不健康</div>
+        <div id="weekSummaryPanel" class="hidden">
+          <div class="flex items-center gap-2 mb-3 flex-wrap">
+            <span id="weekVerdictBadge" class="verdict-badge"></span>
+            <span id="weekScoreText" class="text-xs text-stone-500"></span>
+          </div>
+          <p id="weekNarrative" class="text-sm text-stone-700 leading-relaxed mb-3"></p>
+          <div id="weekStatsRow" class="flex flex-wrap gap-2 mb-4"></div>
+          <p class="text-xs font-semibold text-stone-600 mb-2">建议多吃</p>
+          <div id="eatMoreList" class="mb-4"></div>
+          <p class="text-xs font-semibold text-stone-600 mb-2">优化建议</p>
+          <div id="weekOptimizations" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="cream-card px-4 py-3 mb-4">
+        <p class="section-label mb-2">手动补记</p>
+        <select id="manualDishSelect" class="w-full text-sm px-3 py-2 mb-2"></select>
+        <select id="manualMealSlot" class="w-full text-sm px-3 py-2 mb-2">
+          <option value="早餐">早餐</option>
+          <option value="午餐" selected>午餐</option>
+          <option value="晚餐">晚餐</option>
+          <option value="夜宵">夜宵</option>
+        </select>
+        <button type="button" id="manualLogBtn" class="w-full py-2.5 rounded-full btn-warm text-sm active:scale-[0.98] transition-transform">记入今天</button>
+      </div>
+    </section>
+
+    <!-- Tab 4: 定时提醒 -->
+    <section id="tab-alarm" class="tab-panel hidden">
+      <div class="cream-card p-6 mb-4">
+        <div class="text-center mb-5">
+          <div class="text-5xl mb-2 alarm-bounce inline-block">⏰</div>
+          <h2 class="text-xl font-bold text-stone-800 mb-1">干饭闹钟</h2>
+        </div>
+
+        <label class="block text-xs text-stone-400 mb-2 text-center">午餐提醒</label>
+        <div class="flex justify-center mb-5">
+          <input type="time" id="alarmTime" value="11:30" class="text-2xl text-stone-800 font-bold px-6 py-3" />
+        </div>
+
+        <label class="block text-xs text-stone-400 mb-2">重复</label>
+        <div id="weekdayPicker" class="flex justify-between gap-1 mb-4 max-w-xs mx-auto"></div>
+
+        <div class="cream-card p-3 mb-4 text-left">
+          <label class="block text-xs text-stone-400 mb-2">铃声</label>
+          <div class="flex gap-2 flex-wrap items-center">
+            <select id="ringtoneSelect" class="flex-1 min-w-[10rem] text-xs px-3 py-2.5">
+              <option value="default">清脆哔哔声</option>
+              <option value="urgent">冲锋号角</option>
+              <option value="gentle">下课铃声</option>
+              <option value="custom">自定义 MP3</option>
+            </select>
+            <label class="custom-audio-label shrink-0 px-3 py-2.5 rounded-full bg-[#FFF5EB] text-stone-600 text-xs font-medium active:scale-95 transition-transform">
+              上传
+              <input type="file" id="customAudioInput" class="hidden" accept="audio/*" />
+            </label>
+            <button type="button" id="previewRingtone" class="shrink-0 px-3 py-2.5 rounded-full bg-[#FFF5EB] text-stone-600 text-xs font-medium active:scale-95 transition-transform">试听</button>
+          </div>
+          <p id="customAudioName" class="text-xs text-stone-500 mt-2 truncate hidden"></p>
+        </div>
+
+        <div id="alarmStatusBox" class="rounded-[20px] px-4 py-3 text-center bg-[#FFF5EB]">
+          <p id="alarmStatus" class="text-sm font-medium text-stone-600">请勾选重复周期</p>
+          <p id="alarmStatusSub" class="text-xs text-stone-400 mt-1"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Nav -->
+  <nav class="float-nav">
+    <div class="flex justify-around py-3 px-3">
+      <button data-tab="wheel" class="tab-btn active flex flex-col items-center gap-1.5 py-0.5 px-3 transition-all">
+        <span class="tab-dot"></span>
+        <span class="text-[10px] font-medium tracking-wide">吃啥</span>
+      </button>
+      <button data-tab="dishes" class="tab-btn flex flex-col items-center gap-1.5 py-0.5 px-2 text-stone-400 transition-all">
+        <span class="tab-dot"></span>
+        <span class="text-[10px] font-medium tracking-wide">菜单</span>
+      </button>
+      <button data-tab="diary" class="tab-btn flex flex-col items-center gap-1.5 py-0.5 px-2 text-stone-400 transition-all">
+        <span class="tab-dot"></span>
+        <span class="text-[10px] font-medium tracking-wide">记录</span>
+      </button>
+      <button data-tab="alarm" class="tab-btn flex flex-col items-center gap-1.5 py-0.5 px-2 text-stone-400 transition-all">
+        <span class="tab-dot"></span>
+        <span class="text-[10px] font-medium tracking-wide">闹钟</span>
+      </button>
+    </div>
+  </nav>
+
+  </div><!-- /appShell -->
+
+  <!-- 抽奖结果弹窗 -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="modal-pop cream-card p-6 max-w-sm w-full text-center">
+      <h3 class="text-xl font-bold text-stone-800 mb-1">就它了</h3>
+      <p id="resultName" class="text-xl font-bold text-stone-800 my-2"></p>
+      <p id="resultPrice" class="inline-flex items-center gap-1 bg-[#FFF5EB] text-emerald-600 px-3 py-1 rounded-full text-sm font-medium mb-2"></p>
+      <div id="resultWait" class="inline-flex items-center gap-2 bg-[#FFEDD5] text-[#EA580C] px-4 py-2 rounded-full text-sm font-medium mb-2"></div>
+      <p id="resultBreakdown" class="text-xs text-stone-400 mb-2"></p>
+      <p id="resultTagHint" class="hidden text-xs text-stone-500 mb-2"></p>
+      <p id="resultPeak" class="hidden text-xs text-stone-500 mb-3"></p>
+
+      <div class="flex items-center justify-center gap-2 mb-3">
+        <span class="text-xs text-stone-400">记为</span>
+        <select id="logMealSlot" class="text-xs px-3 py-1.5 font-medium">
+          <option value="早餐">早餐</option>
+          <option value="午餐">午餐</option>
+          <option value="晚餐">晚餐</option>
+          <option value="夜宵">夜宵</option>
+        </select>
+      </div>
+
+      <div id="calibrationBlock" class="mt-3 pt-3 border-t border-[#FFF5EB] text-left">
+        <p class="text-xs font-medium text-stone-600 mb-2">等待校准</p>
+        <div class="flex gap-2 items-center">
+          <input type="number" id="actualWaitInput" min="1" max="120" placeholder="实际分钟" class="flex-1 px-3 py-2 text-sm text-center" />
+          <button id="submitCalibration" type="button" class="shrink-0 px-4 py-2 rounded-full btn-warm text-xs active:scale-95 transition-transform">提交</button>
+        </div>
+        <p id="calibrationModalHint" class="text-xs text-stone-400 mt-2"></p>
+      </div>
+
+      <div class="mt-3 flex flex-col gap-2">
+        <button id="acceptModal" class="w-full py-3 rounded-full btn-warm active:scale-95 transition-transform">好嘞，冲</button>
+        <button id="rejectModal" type="button" class="w-full py-2.5 rounded-full bg-stone-100 text-stone-500 text-sm active:scale-95 transition-transform">不想吃，再来</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次引导 -->
+  <div id="onboardingModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div class="modal-pop cream-card p-6 max-w-sm w-full">
+      <div id="onboardingQuiz">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs text-stone-400 font-medium" id="onboardStepLabel">问题 1/3</span>
+          <div class="flex gap-1" id="onboardDots"></div>
+        </div>
+        <h3 class="text-xl font-bold text-stone-800 mb-1" id="onboardTitle"></h3>
+        <p class="text-xs text-stone-400 mb-4" id="onboardDesc"></p>
+        <div id="onboardOptions" class="space-y-2"></div>
+        <button id="onboardNext" type="button" disabled class="mt-5 w-full py-3 rounded-full btn-warm disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all">下一题</button>
+      </div>
+      <div id="onboardingResult" class="hidden text-center">
+        <p class="text-sm font-medium text-stone-800 mb-1" id="onboardResultTitle"></p>
+        <p class="text-xs text-stone-500 mb-4" id="onboardResultDesc"></p>
+        <button id="onboardFinish" type="button" class="w-full py-3 rounded-full btn-warm active:scale-95 transition-transform">开始</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 闹钟弹窗 -->
+  <div id="alarmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+    <div class="modal-pop cream-card p-6 max-w-sm w-full text-center">
+      <h3 class="text-2xl font-bold text-stone-800 mb-4">干饭时间到</h3>
+      <button id="closeAlarmModal" class="w-full py-3 rounded-full btn-warm active:scale-95 transition-transform">马上出发</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_TAGS = ['油炸', '清淡', '米饭', '面条', '东北菜', '辣', '素食', '盖饭', '川菜', '湘菜'];
+    const STORAGE_KEY = 'cafeteria_meal_assistant_v1';
+    const WHEEL_COLORS = ['#FF8E53','#f472b6','#a78bfa','#38bdf8','#4ade80','#facc15','#f87171','#2dd4bf','#818cf8','#e879f9'];
+
+    const CAFETERIA_SCALE = { small: 1.2, normal: 1.0, large: 0.85 };
+
+    const CAFETERIA_SIZE_INFO = {
+      small: { title: '小食堂', desc: '窗口少，高峰排队偏长。' },
+      normal: { title: '普通食堂', desc: '窗口适中，排队可接受。' },
+      large: { title: '大食堂', desc: '窗口多，排队相对较短。' },
+    };
+
+    const ONBOARDING_QUESTIONS = [
+      {
+        title: '打饭窗口大约有几个？',
+        desc: '只数你常去的那个食堂主窗口区',
+        options: [
+          { text: '5 个以下', score: 0 },
+          { text: '5～12 个', score: 1 },
+          { text: '13 个以上', score: 2 },
+        ],
+      },
+      {
+        title: '午餐高峰你要排多久？',
+        desc: '12 点前后，从排队到拿到餐',
+        options: [
+          { text: '5 分钟以内', score: 2 },
+          { text: '5～15 分钟', score: 1 },
+          { text: '15 分钟以上', score: 0 },
+        ],
+      },
+      {
+        title: '食堂整体啥规模？',
+        desc: '凭整体印象选',
+        options: [
+          { text: '一层小食堂', score: 0 },
+          { text: '一层较大或两层', score: 1 },
+          { text: '多层 / 美食城式', score: 2 },
+        ],
+      },
+    ];
+
+    const TAG_PREP_BONUS = {
+      '面条': 2, '油炸': 2, '盖饭': 1, '东北菜': 1, '川菜': 1, '湘菜': 1,
+    };
+
+    const MEAL_WINDOWS = [
+      {
+        name: '午餐',
+        hint: '12:00 前后最挤',
+        slots: [
+          { start: 11 * 60 + 30, end: 11 * 60 + 50, queue: 3, level: 'low', label: '午餐次高峰' },
+          { start: 11 * 60 + 50, end: 12 * 60 + 25, queue: 12, level: 'extreme', label: '午餐极限高峰' },
+          { start: 12 * 60 + 25, end: 12 * 60 + 30, queue: 8, level: 'high', label: '午餐高峰' },
+          { start: 12 * 60 + 30, end: 13 * 60, queue: 4, level: 'low', label: '午餐次高峰' },
+        ],
+      },
+      {
+        name: '晚餐',
+        hint: '18:00 前后最挤',
+        slots: [
+          { start: 17 * 60 + 30, end: 17 * 60 + 45, queue: 3, level: 'low', label: '晚餐次高峰' },
+          { start: 17 * 60 + 45, end: 18 * 60, queue: 6, level: 'high', label: '晚餐高峰' },
+          { start: 18 * 60, end: 18 * 60 + 15, queue: 10, level: 'extreme', label: '晚餐极限高峰' },
+          { start: 18 * 60 + 15, end: 18 * 60 + 30, queue: 7, level: 'high', label: '晚餐高峰' },
+          { start: 18 * 60 + 30, end: 19 * 60, queue: 4, level: 'low', label: '晚餐次高峰' },
+        ],
+      },
+    ];
+
+    const DEFAULT_DISHES = [
+      { name: '宫保鸡丁', tags: ['米饭'], baseTime: 5, price: 12 },
+      { name: '番茄炒蛋', tags: ['清淡', '米饭'], baseTime: 4, price: 10 },
+      { name: '红烧肉', tags: ['米饭', '东北菜'], baseTime: 8, price: 16 },
+      { name: '炸鸡腿', tags: ['油炸', '米饭'], baseTime: 6, price: 14 },
+      { name: '兰州拉面', tags: ['面条'], baseTime: 7, price: 13 },
+      { name: '麻辣烫', tags: ['面条', '油炸'], baseTime: 10, price: 18 },
+      { name: '地三鲜', tags: ['东北菜', '清淡'], baseTime: 6, price: 11 },
+      { name: '黄焖鸡米饭', tags: ['米饭', '盖饭'], baseTime: 8, price: 15 },
+    ];
+
+    const QUICK_IMPORT_PACKS = {
+      classic: [
+        { name: '黄焖鸡', tags: ['米饭', '盖饭'], baseTime: 8, price: 15 },
+        { name: '螺蛳粉', tags: ['面条', '辣'], baseTime: 8, price: 14 },
+        { name: '麻辣烫', tags: ['面条', '油炸'], baseTime: 10, price: 18 },
+        { name: '麻婆豆腐盖饭', tags: ['盖饭', '川菜', '辣'], baseTime: 6, price: 13 },
+        { name: '兰州拉面', tags: ['面条'], baseTime: 7, price: 13 },
+        { name: '地三鲜', tags: ['东北菜', '清淡'], baseTime: 6, price: 11 },
+        { name: '炸鸡排面', tags: ['面条', '油炸'], baseTime: 7, price: 16 },
+      ],
+      light: [
+        { name: '鸡胸肉轻食', tags: ['清淡', '素食'], baseTime: 4, price: 18 },
+        { name: '蔬菜沙拉', tags: ['清淡', '素食'], baseTime: 3, price: 16 },
+        { name: '蒸红薯', tags: ['清淡', '素食'], baseTime: 5, price: 8 },
+        { name: '皮蛋瘦肉粥', tags: ['清淡'], baseTime: 4, price: 9 },
+        { name: '白灼时蔬', tags: ['清淡', '素食'], baseTime: 4, price: 10 },
+        { name: '酸奶燕麦', tags: ['清淡', '素食'], baseTime: 3, price: 12 },
+      ],
+      northeast: [
+        { name: '东北乱炖', tags: ['东北菜'], baseTime: 12, price: 18 },
+        { name: '小鸡炖蘑菇', tags: ['东北菜'], baseTime: 11, price: 17 },
+        { name: '猪肉炖粉条', tags: ['东北菜', '面条'], baseTime: 10, price: 16 },
+        { name: '锅包肉', tags: ['东北菜', '油炸'], baseTime: 8, price: 15 },
+        { name: '酸菜白肉', tags: ['东北菜'], baseTime: 9, price: 14 },
+        { name: '地三鲜', tags: ['东北菜', '清淡'], baseTime: 6, price: 11 },
+      ],
+    };
+
+    const WALLET_OPTIONS = [
+      { id: 'all', label: '不限', activeClass: 'active-all' },
+      { id: 'broke', label: '省钱', activeClass: 'active' },
+      { id: 'rich', label: '豪华', activeClass: 'active-rich' },
+    ];
+
+    const CARE_MESSAGES = {
+      spicy: '收到！下顿转盘已为你自动锁定清淡去火的菜品，喝杯温水保护一下胃～',
+      fried: '下顿多吃绿叶蔬菜，平衡一下营养，给身体放个假吧！',
+      sugar: '下顿多吃绿叶蔬菜，平衡一下营养，给身体放个假吧！',
+    };
+
+    const DEFAULT_CARE_MESSAGES = [
+      '好好吃饭，是今天第一件值得认真对待的小事。',
+      '不管今天有几节课、几个ddl，先喂饱自己再说。',
+      '每一顿认真的饭，都是对自己的一次温柔。',
+      '别怕选错，今天的菜单上没有错误答案。',
+      '你值得一顿不用纠结的午饭。交给我就好。',
+      '学习和生活都挺难的，但吃饭这件事，可以简单点。',
+      '忙碌的日子里，吃饭不是任务，是给自己的奖励。',
+      '不管上午过得怎么样，一顿好饭能让一切重新开始。',
+      '食堂的选择很多，但你的感受才是唯一的答案。',
+      '今天不用做完美的人，做个吃饱的人就够了。',
+      '你努力学习的样子很棒，你好好吃饭的样子也是。',
+      '有些决定值得深思熟虑，但午饭不在此列。',
+      '再忙也要记得：你的胃和你的梦想一样重要。',
+      '别让纠结偷走你午休的十分钟，把时间留给更开心的事。',
+      '每一天都值得被好好款待，从一顿午饭开始。',
+    ];
+
+    const MEAL_SLOTS = ['早餐', '午餐', '晚餐', '夜宵'];
+    const MAX_MEAL_LOGS = 500;
+    const MEAL_LOG_DAYS = 365;
+
+    let state = loadState();
+    let currentFilter = '全部';
+    let currentWallet = state.walletMode || 'all';
+    let wheelRotation = 0;
+    let isSpinning = false;
+    let alarmInterval = null;
+    let alarmFiredToday = false;
+    let lastAlarmDate = '';
+    let customAudioPlayer = null;
+
+    const WEEKDAY_LABELS = [
+      { day: 1, label: '一' },
+      { day: 2, label: '二' },
+      { day: 3, label: '三' },
+      { day: 4, label: '四' },
+      { day: 5, label: '五' },
+      { day: 6, label: '六' },
+      { day: 0, label: '日' },
+    ];
+
+    const MAX_CUSTOM_AUDIO_BYTES = 2 * 1024 * 1024;
+    let rejectedThisSession = new Set();
+    let lastWinDish = null;
+    let lastPredictedWait = null;
+    let onboardStep = 0;
+    let onboardScores = [];
+    let confettiAnimating = false;
+    let weekOffset = 0;
+    let lastCareQuote = '';
+
+    const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const MEAL_SLOT_ORDER = { '早餐': 0, '午餐': 1, '晚餐': 2, '夜宵': 3 };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          migrateState(data);
+          return data;
+        }
+      } catch (_) {}
+      return {
+        dishes: DEFAULT_DISHES.map((d, i) => ({ id: 'd_' + Date.now() + i, ...d })),
+        tags: [...DEFAULT_TAGS],
+        cafeteriaSize: 'normal',
+        walletMode: 'all',
+        budgetMax: 15,
+        budgetMin: 20,
+        onboardingDone: false,
+        bodyStatus: '',
+        calibration: { queueOffset: 0, sampleCount: 0, history: [] },
+        alarm: {
+          time: '11:30',
+          weekdays: [1, 2, 3, 4, 5],
+          ringtone: 'default',
+          customAudioName: '',
+          customAudioData: '',
+          lastFiredDate: '',
+        },
+        mealLogs: [],
+        careMessages: [...DEFAULT_CARE_MESSAGES],
+      };
+    }
+
+    function migrateState(data) {
+      if (!Array.isArray(data.tags)) data.tags = [];
+      DEFAULT_TAGS.forEach(t => {
+        if (!data.tags.includes(t)) data.tags.unshift(t);
+      });
+      if (!data.cafeteriaSize || !CAFETERIA_SCALE[data.cafeteriaSize]) {
+        data.cafeteriaSize = 'normal';
+      }
+      if (!data.calibration) {
+        data.calibration = { queueOffset: 0, sampleCount: 0, history: [] };
+      }
+      if (data.onboardingDone === undefined) {
+        data.onboardingDone = true;
+      }
+      if (!data.walletMode) data.walletMode = 'all';
+      if (data.budgetMax === undefined) data.budgetMax = 15;
+      if (data.budgetMin === undefined) data.budgetMin = 20;
+      if (data.bodyStatus === undefined) data.bodyStatus = '';
+      if (!Array.isArray(data.mealLogs)) data.mealLogs = [];
+      else data.mealLogs = trimMealLogs(data.mealLogs);
+      if (!Array.isArray(data.careMessages) || data.careMessages.length === 0) {
+        data.careMessages = [...DEFAULT_CARE_MESSAGES];
+      } else {
+        data.careMessages = data.careMessages.map(s => String(s).trim()).filter(Boolean);
+        if (data.careMessages.length === 0) data.careMessages = [...DEFAULT_CARE_MESSAGES];
+      }
+      if (Array.isArray(data.dishes)) {
+        data.dishes.forEach(d => {
+          if (d.price === undefined) d.price = 15;
+        });
+      }
+      migrateAlarm(data);
+    }
+
+    function migrateAlarm(data) {
+      if (!data.alarm) {
+        data.alarm = {
+          time: '11:30',
+          weekdays: [1, 2, 3, 4, 5],
+          ringtone: 'default',
+          customAudioName: '',
+          customAudioData: '',
+          lastFiredDate: '',
+        };
+        return;
+      }
+      const a = data.alarm;
+      if (!Array.isArray(a.weekdays)) {
+        a.weekdays = a.enabled ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+      }
+      if (!a.ringtone) a.ringtone = 'default';
+      if (a.customAudioName === undefined) a.customAudioName = '';
+      if (a.customAudioData === undefined) a.customAudioData = '';
+      delete a.enabled;
+    }
+
+    function getDishPrice(dish) {
+      const p = parseFloat(dish.price);
+      return Number.isFinite(p) && p > 0 ? p : 15;
+    }
+
+    function normalizeDish(raw) {
+      return {
+        id: uid(),
+        name: raw.name,
+        tags: [...(raw.tags || [])],
+        baseTime: raw.baseTime ?? 5,
+        price: raw.price ?? 15,
+      };
+    }
+
+    function bulkImportDishes(items) {
+      const existing = new Set(state.dishes.map(d => d.name));
+      let added = 0;
+      items.forEach(item => {
+        if (existing.has(item.name)) return;
+        state.dishes.push(normalizeDish(item));
+        existing.add(item.name);
+        added++;
+      });
+      saveState();
+      renderDishList();
+      drawWheel();
+      return added;
+    }
+
+    function isBuiltinTag(tag) {
+      return DEFAULT_TAGS.includes(tag);
+    }
+
+    function getFilterOptions() {
+      return ['全部', ...state.tags];
+    }
+
+    function addTag(name) {
+      const tag = name.trim();
+      if (!tag) {
+        flashToast('标签不能为空哦');
+        return false;
+      }
+      if (tag.length > 8) {
+        flashToast('标签最多 8 个字');
+        return false;
+      }
+      if (state.tags.includes(tag)) {
+        flashToast('这个标签已经存在啦');
+        return false;
+      }
+      state.tags.push(tag);
+      saveState();
+      renderTagManage();
+      renderImportTagPicker();
+      renderFilterBar();
+      renderDishList();
+      flashToast(`已添加标签「${tag}」✨`);
+      return true;
+    }
+
+    function removeTag(tag) {
+      if (!state.tags.includes(tag)) return;
+      state.tags = state.tags.filter(t => t !== tag);
+      state.dishes.forEach(d => {
+        d.tags = d.tags.filter(t => t !== tag);
+      });
+      if (currentFilter === tag) currentFilter = '全部';
+      saveState();
+      renderTagManage();
+      renderImportTagPicker();
+      renderFilterBar();
+      renderDishList();
+      drawWheel();
+      flashToast(`已删除标签「${tag}」`);
+    }
+
+    function saveState() {
+      try {
+        if (Array.isArray(state.mealLogs)) {
+          state.mealLogs = trimMealLogs(state.mealLogs);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {
+        flashToast('保存失败：数据过大，请换更小的音频文件');
+      }
+    }
+
+    function formatDateKey(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDisplayDate(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const today = formatDateKey();
+      if (key === today) return '今天';
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (key === formatDateKey(yesterday)) return '昨天';
+      return `${m}月${d}日`;
+    }
+
+    function formatLogTime(iso) {
+      try {
+        const dt = new Date(iso);
+        return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function detectMealSlot(date = new Date()) {
+      const mins = date.getHours() * 60 + date.getMinutes();
+      if (mins >= 5 * 60 && mins < 10 * 60) return '早餐';
+      if (mins >= 10 * 60 && mins < 14 * 60 + 30) return '午餐';
+      if (mins >= 14 * 60 + 30 && mins < 21 * 60) return '晚餐';
+      return '夜宵';
+    }
+
+    function trimMealLogs(logs) {
+      if (!Array.isArray(logs)) return [];
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - MEAL_LOG_DAYS);
+      const cutoffKey = formatDateKey(cutoff);
+      let trimmed = logs.filter(l => l && l.date && l.date >= cutoffKey);
+      if (trimmed.length > MAX_MEAL_LOGS) trimmed = trimmed.slice(-MAX_MEAL_LOGS);
+      return trimmed;
+    }
+
+    function logMeal(dish, mealSlot, dateKey = formatDateKey()) {
+      if (!dish) return;
+      if (!Array.isArray(state.mealLogs)) state.mealLogs = [];
+      const now = new Date();
+      const entry = {
+        id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        date: dateKey,
+        mealSlot: mealSlot || detectMealSlot(now),
+        dishId: dish.id,
+        dishName: dish.name,
+        tags: [...(dish.tags || [])],
+        price: getDishPrice(dish),
+        loggedAt: now.toISOString(),
+      };
+      state.mealLogs.push(entry);
+      state.mealLogs = trimMealLogs(state.mealLogs);
+      saveState();
+      renderDiary();
+      updateDietTipBanner();
+    }
+
+    function deleteMealLog(id) {
+      if (!Array.isArray(state.mealLogs)) return;
+      state.mealLogs = state.mealLogs.filter(l => l.id !== id);
+      saveState();
+      renderDiary();
+      updateDietTipBanner();
+    }
+
+    function getWeekRange(offset = 0) {
+      const now = new Date();
+      const day = now.getDay();
+      const mondayOffset = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + mondayOffset + offset * 7);
+      monday.setHours(0, 0, 0, 0);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      return {
+        start: formatDateKey(monday),
+        end: formatDateKey(sunday),
+        monday,
+        sunday,
+      };
+    }
+
+    function formatWeekRangeLabel(range) {
+      const sm = range.monday.getMonth() + 1;
+      const sd = range.monday.getDate();
+      const em = range.sunday.getMonth() + 1;
+      const ed = range.sunday.getDate();
+      if (sm === em) return `${sm}月${sd}日 - ${ed}日`;
+      return `${sm}月${sd}日 - ${em}月${ed}日`;
+    }
+
+    function getWeekDayKeys(range) {
+      const keys = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(range.monday);
+        d.setDate(range.monday.getDate() + i);
+        keys.push(formatDateKey(d));
+      }
+      return keys;
+    }
+
+    function getLogsInWeek(offset = 0) {
+      const { start, end } = getWeekRange(offset);
+      return (state.mealLogs || [])
+        .filter(l => l.date >= start && l.date <= end)
+        .sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
+    }
+
+    function getTodayLogs() {
+      const key = formatDateKey();
+      return (state.mealLogs || [])
+        .filter(l => l.date === key)
+        .sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
+    }
+
+    function countTagInLogs(logs, tag) {
+      return logs.reduce((n, l) => n + ((l.tags || []).includes(tag) ? 1 : 0), 0);
+    }
+
+    function isSpicyLog(log) {
+      const t = log.tags || [];
+      return t.includes('辣') || t.includes('川菜') || t.includes('湘菜');
+    }
+
+    function getSuggestedDishes(matchTags, excludeTags = [], limit = 3) {
+      return state.dishes
+        .filter(d => {
+          const tags = d.tags || [];
+          if (excludeTags.some(t => tags.includes(t))) return false;
+          return matchTags.some(t => tags.includes(t));
+        })
+        .slice(0, limit)
+        .map(d => d.name);
+    }
+
+    function getUndereatenDishes(logs, limit = 3) {
+      const counts = {};
+      logs.forEach(l => { counts[l.dishName] = (counts[l.dishName] || 0) + 1; });
+      return state.dishes
+        .filter(d => !counts[d.name])
+        .slice(0, limit)
+        .map(d => d.name);
+    }
+
+    function analyzeWeek(logs) {
+      const total = logs.length;
+      if (total === 0) {
+        return { empty: true };
+      }
+
+      const fried = countTagInLogs(logs, '油炸');
+      const light = countTagInLogs(logs, '清淡');
+      const veg = countTagInLogs(logs, '素食');
+      const spicy = logs.filter(isSpicyLog).length;
+      const uniqueDishes = new Set(logs.map(l => l.dishName)).size;
+      const daysWithMeals = new Set(logs.map(l => l.date)).size;
+
+      let score = 72;
+      score -= Math.min(28, fried * 5);
+      score -= Math.min(18, spicy * 3);
+      score += Math.min(22, light * 4);
+      score += Math.min(16, veg * 4);
+      score += Math.min(12, Math.max(0, uniqueDishes - 2) * 2);
+      if (daysWithMeals >= 5) score += 6;
+      score = Math.max(0, Math.min(100, Math.round(score)));
+
+      let verdict = '基本均衡';
+      let verdictClass = 'tip';
+      if (score >= 82) {
+        verdict = '挺健康';
+        verdictClass = 'good';
+      } else if (score < 58) {
+        verdict = '需要调整';
+        verdictClass = 'warn';
+      }
+
+      const lightRatio = (light + veg) / total;
+      const friedRatio = fried / total;
+
+      let narrative = `这周共记录 ${total} 顿，覆盖 ${daysWithMeals} 天，吃了 ${uniqueDishes} 种不同菜品。`;
+      if (verdictClass === 'good') {
+        narrative += '整体节奏不错，清淡和花样都兼顾到了。';
+      } else if (verdictClass === 'warn') {
+        narrative += '油炸或重口偏多，下周可以适当「减负」。';
+      } else {
+        narrative += '大方向还行，还有小幅优化空间。';
+      }
+
+      const eatMore = [];
+      if (light + veg < Math.max(2, Math.ceil(total * 0.28))) {
+        const examples = getSuggestedDishes(['清淡', '素食']);
+        eatMore.push({
+          label: '清淡 / 素食',
+          reason: `目前只占 ${Math.round(lightRatio * 100)}%，建议每周至少占 30%`,
+          examples,
+        });
+      }
+      if (veg < 2 && total >= 3) {
+        const examples = getSuggestedDishes(['素食'], [], 3);
+        if (examples.length && !eatMore.some(e => e.label.includes('素食'))) {
+          eatMore.push({
+            label: '蔬菜类',
+            reason: '补充膳食纤维，帮助消化',
+            examples,
+          });
+        }
+      }
+      if (fried >= 2 && friedRatio >= 0.25) {
+        const examples = getSuggestedDishes(['清淡', '米饭', '盖饭'], ['油炸']);
+        eatMore.push({
+          label: '蒸煮 / 少油菜',
+          reason: `油炸占 ${Math.round(friedRatio * 100)}%，可以换几顿非油炸`,
+          examples,
+        });
+      }
+      if (spicy >= 3) {
+        const examples = getSuggestedDishes(['清淡'], ['辣', '川菜', '湘菜']);
+        eatMore.push({
+          label: '温和口味',
+          reason: '辣/川湘较多，给肠胃喘口气',
+          examples: examples.length ? examples : ['番茄炒蛋', '白灼时蔬', '皮蛋瘦肉粥'],
+        });
+      }
+      if (uniqueDishes < 4 && total >= 5) {
+        const examples = getUndereatenDishes(logs);
+        if (examples.length) {
+          eatMore.push({
+            label: '菜单里没试过的',
+            reason: '避免长期只吃几样，营养容易单一',
+            examples,
+          });
+        }
+      }
+      if (eatMore.length === 0) {
+        eatMore.push({
+          label: '保持现有节奏',
+          reason: '类型已经比较均衡',
+          examples: getSuggestedDishes(['清淡', '素食', '米饭']).slice(0, 2),
+        });
+      }
+
+      const optimizations = [];
+      if (fried >= 3) {
+        optimizations.push({ type: 'warn', text: `减少油炸：本周 ${fried} 次，下周目标控制在 2 次以内。` });
+      }
+      if (spicy >= 4) {
+        optimizations.push({ type: 'warn', text: '辣口偏多：转盘时可优先选「清淡」标签。' });
+      }
+      if (daysWithMeals <= 3 && total >= 3) {
+        optimizations.push({ type: 'tip', text: '记录天数偏少：尽量每餐都记一下，分析会更准。' });
+      }
+      const dishCounts = {};
+      logs.forEach(l => { dishCounts[l.dishName] = (dishCounts[l.dishName] || 0) + 1; });
+      const top = Object.entries(dishCounts).sort((a, b) => b[1] - a[1])[0];
+      if (top && top[1] >= 3) {
+        optimizations.push({ type: 'tip', text: `「${top[0]}」吃了 ${top[1]} 次，下周换 1～2 样新菜试试。` });
+      }
+      if (light >= 3) {
+        optimizations.push({ type: 'good', text: `清淡 ${light} 次，这个习惯值得保持。` });
+      }
+      if (fried === 0 && total >= 4) {
+        optimizations.push({ type: 'good', text: '本周零油炸，控油做得很好。' });
+      }
+      if (optimizations.length === 0) {
+        optimizations.push({ type: 'good', text: '按现在的搭配继续吃就好，记得多喝水。' });
+      }
+
+      return {
+        empty: false,
+        total,
+        fried,
+        light,
+        veg,
+        spicy,
+        uniqueDishes,
+        daysWithMeals,
+        score,
+        verdict,
+        verdictClass,
+        narrative,
+        eatMore: eatMore.slice(0, 4),
+        optimizations: optimizations.slice(0, 4),
+      };
+    }
+
+    function updateDietTipBanner() {
+      const el = document.getElementById('dietTipBanner');
+      if (!el) return;
+      const logs = getLogsInWeek(0);
+      if (logs.length === 0) {
+        el.classList.add('hidden');
+        return;
+      }
+      const analysis = analyzeWeek(logs);
+      const priority = analysis.optimizations.find(o => o.type === 'warn')
+        || (analysis.eatMore[0] && analysis.eatMore[0].label !== '保持现有节奏'
+          ? { type: 'tip', text: `本周建议多吃${analysis.eatMore[0].label}` }
+          : null)
+        || analysis.optimizations[0];
+      if (priority) {
+        el.textContent = '💡 ' + priority.text;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function renderMealLogRow(log, showDate) {
+      const time = formatLogTime(log.loggedAt);
+      const dateLabel = showDate ? formatDisplayDate(log.date) + ' · ' : '';
+      const tags = (log.tags || []).slice(0, 3).map(t =>
+        `<span class="inline-block text-[10px] px-1.5 py-0.5 rounded-full bg-[#FFF5EB] text-stone-500">${escapeHtml(t)}</span>`
+      ).join(' ');
+      return `
+        <div class="meal-log-item flex items-center justify-between gap-2 py-2.5 border-b border-[#FFF5EB]">
+          <div class="min-w-0">
+            <p class="text-xs text-stone-400">${dateLabel}${escapeHtml(log.mealSlot)}${time ? ' · ' + time : ''}</p>
+            <p class="text-sm font-medium text-stone-800 truncate">${escapeHtml(log.dishName)}</p>
+            ${tags ? `<div class="flex flex-wrap gap-1 mt-1">${tags}</div>` : ''}
+          </div>
+          <button type="button" class="delete-log shrink-0 text-xs text-stone-400 px-2 py-1 rounded-lg hover:bg-stone-100" data-id="${log.id}">删除</button>
+        </div>
+      `;
+    }
+
+    function renderWeeklyDayBlock(dateKey, logs) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const dayName = WEEKDAY_NAMES[dt.getDay()];
+      const todayKey = formatDateKey();
+      const label = dateKey === todayKey ? `${dayName} · 今天` : `${dayName} · ${m}/${d}`;
+
+      if (logs.length === 0) {
+        return `
+          <div class="week-day-block">
+            <p class="week-day-title">${label}</p>
+            <p class="week-meal-empty">暂无记录</p>
+          </div>
+        `;
+      }
+
+      const sorted = [...logs].sort((a, b) =>
+        (MEAL_SLOT_ORDER[a.mealSlot] ?? 9) - (MEAL_SLOT_ORDER[b.mealSlot] ?? 9) ||
+        a.loggedAt.localeCompare(b.loggedAt)
+      );
+
+      const lines = sorted.map(l => `
+        <div class="week-meal-line">
+          <span class="week-meal-slot">${escapeHtml(l.mealSlot)}</span>
+          <span class="week-meal-name">${escapeHtml(l.dishName)}</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="week-day-block">
+          <p class="week-day-title">${label}</p>
+          ${lines}
+        </div>
+      `;
+    }
+
+    function renderWeeklyMeals(offset = weekOffset) {
+      const range = getWeekRange(offset);
+      const logs = getLogsInWeek(offset);
+      const byDate = {};
+      logs.forEach(l => {
+        if (!byDate[l.date]) byDate[l.date] = [];
+        byDate[l.date].push(l);
+      });
+
+      document.getElementById('weekRangeLabel').textContent = formatWeekRangeLabel(range);
+      document.getElementById('weekNext').disabled = offset >= 0;
+
+      const listEl = document.getElementById('weeklyMealList');
+      const emptyEl = document.getElementById('weeklyMealEmpty');
+
+      if (logs.length === 0) {
+        listEl.innerHTML = getWeekDayKeys(range).map(key => renderWeeklyDayBlock(key, [])).join('');
+        if (offset === 0) {
+          emptyEl.textContent = '本周还没有饮食记录，转盘选中后点「好嘞，冲」即可记下';
+          emptyEl.classList.remove('hidden');
+        } else {
+          emptyEl.classList.add('hidden');
+        }
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = getWeekDayKeys(range).map(key =>
+          renderWeeklyDayBlock(key, byDate[key] || [])
+        ).join('');
+      }
+    }
+
+    function renderWeekSummary(offset = weekOffset) {
+      const logs = getLogsInWeek(offset);
+      const analysis = analyzeWeek(logs);
+      const emptyEl = document.getElementById('weekSummaryEmpty');
+      const panelEl = document.getElementById('weekSummaryPanel');
+
+      if (analysis.empty) {
+        emptyEl.classList.remove('hidden');
+        panelEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      panelEl.classList.remove('hidden');
+
+      const badge = document.getElementById('weekVerdictBadge');
+      badge.textContent = analysis.verdict;
+      badge.className = `verdict-badge verdict-${analysis.verdictClass}`;
+
+      document.getElementById('weekScoreText').textContent = `健康指数 ${analysis.score} / 100`;
+      document.getElementById('weekNarrative').textContent = analysis.narrative;
+
+      document.getElementById('weekStatsRow').innerHTML = [
+        { label: '总餐数', val: analysis.total },
+        { label: '油炸', val: analysis.fried },
+        { label: '清淡', val: analysis.light },
+        { label: '素食', val: analysis.veg },
+        { label: '辣/川湘', val: analysis.spicy },
+        { label: '菜品种类', val: analysis.uniqueDishes },
+      ].map(s =>
+        `<span class="text-xs px-2.5 py-1 rounded-full bg-[#FFF5EB] text-stone-600 font-medium">${s.label} ${s.val}</span>`
+      ).join('');
+
+      document.getElementById('eatMoreList').innerHTML = analysis.eatMore.map(item => {
+        const ex = item.examples.length
+          ? `<p class="text-xs text-[#EA580C] mt-1">可以试试：${item.examples.map(e => escapeHtml(e)).join('、')}</p>`
+          : '';
+        return `
+          <div class="eat-more-card">
+            <p class="text-sm font-semibold text-stone-800">${escapeHtml(item.label)}</p>
+            <p class="text-xs text-stone-500 mt-0.5">${escapeHtml(item.reason)}</p>
+            ${ex}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('weekOptimizations').innerHTML = analysis.optimizations.map(o =>
+        `<div class="advice-card advice-${o.type}">${escapeHtml(o.text)}</div>`
+      ).join('');
+    }
+
+    function bindDeleteLogButtons(container) {
+      container.querySelectorAll('.delete-log').forEach(btn => {
+        btn.addEventListener('click', () => deleteMealLog(btn.dataset.id));
+      });
+    }
+
+    function renderDiary() {
+      const todayLogs = getTodayLogs();
+      const todayList = document.getElementById('todayMealList');
+      const todayEmpty = document.getElementById('todayMealEmpty');
+      document.getElementById('diaryTodayDate').textContent = formatDisplayDate(formatDateKey());
+
+      if (todayLogs.length === 0) {
+        todayList.innerHTML = '';
+        todayEmpty.classList.remove('hidden');
+      } else {
+        todayEmpty.classList.add('hidden');
+        todayList.innerHTML = todayLogs.map(l => renderMealLogRow(l, false)).join('');
+        bindDeleteLogButtons(todayList);
+      }
+
+      renderWeeklyMeals(weekOffset);
+      renderWeekSummary(weekOffset);
+
+      const select = document.getElementById('manualDishSelect');
+      if (state.dishes.length === 0) {
+        select.innerHTML = '<option value="">请先在菜单中添加菜品</option>';
+        document.getElementById('manualLogBtn').disabled = true;
+      } else {
+        select.innerHTML = state.dishes.map(d =>
+          `<option value="${d.id}">${escapeHtml(d.name)}</option>`
+        ).join('');
+        document.getElementById('manualLogBtn').disabled = false;
+      }
+      document.getElementById('manualMealSlot').value = detectMealSlot();
+    }
+
+    function uid() {
+      return 'd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getTagPrepBonus(tags) {
+      let bonus = 0;
+      (tags || []).forEach(t => { bonus += TAG_PREP_BONUS[t] || 0; });
+      return Math.min(bonus, 5);
+    }
+
+    function getQueueInfo(date = new Date()) {
+      const mins = date.getHours() * 60 + date.getMinutes();
+      const scale = CAFETERIA_SCALE[state.cafeteriaSize] || 1;
+      const offset = state.calibration?.queueOffset || 0;
+      for (const meal of MEAL_WINDOWS) {
+        for (const slot of meal.slots) {
+          if (mins >= slot.start && mins < slot.end) {
+            return {
+              queueMinutes: Math.max(0, Math.round(slot.queue * scale) + Math.round(offset)),
+              level: slot.level,
+              periodLabel: slot.label,
+              mealName: meal.name,
+              hint: meal.hint,
+              isBusy: true,
+            };
+          }
+        }
+      }
+      return { queueMinutes: Math.max(0, Math.round(offset)), level: 'none', periodLabel: '', mealName: '', hint: '', isBusy: false };
+    }
+
+    function calcWaitTime(dish, date = new Date()) {
+      const tagBonus = getTagPrepBonus(dish.tags);
+      const cookTime = dish.baseTime + tagBonus;
+      const queue = getQueueInfo(date);
+      return {
+        total: cookTime + queue.queueMinutes,
+        cookTime,
+        tagBonus,
+        baseTime: dish.baseTime,
+        ...queue,
+      };
+    }
+
+    function updatePeakBadge() {
+      const el = document.getElementById('peakBadge');
+      const q = getQueueInfo();
+      if (!q.isBusy) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = q.level === 'extreme' ? '极限高峰' : '高峰';
+      el.classList.remove('hidden');
+    }
+
+    function matchesBudget(dish) {
+      const price = getDishPrice(dish);
+      const mode = state.walletMode || 'all';
+      if (mode === 'broke') return price <= (state.budgetMax ?? 15);
+      if (mode === 'rich') return price >= (state.budgetMin ?? 20);
+      return true;
+    }
+
+    function matchesHealth(dish) {
+      const status = state.bodyStatus;
+      if (!status) return true;
+      if (status === 'spicy') {
+        return dish.tags.includes('清淡');
+      }
+      if (status === 'fried' || status === 'sugar') {
+        if (dish.tags.includes('油炸')) return false;
+        return dish.tags.includes('清淡') || dish.tags.includes('素食');
+      }
+      return true;
+    }
+
+    function getFilteredDishes() {
+      let list = state.dishes;
+      if (currentFilter !== '全部') {
+        list = list.filter(d => d.tags.includes(currentFilter));
+      }
+      return list.filter(matchesBudget).filter(matchesHealth);
+    }
+
+    function getSpinPool() {
+      return getFilteredDishes().filter(d => !rejectedThisSession.has(d.id));
+    }
+
+    function updateSkipHint() {
+      const n = rejectedThisSession.size;
+      const hint = document.getElementById('skipHint');
+      const countEl = document.getElementById('skipCount');
+      if (n > 0) {
+        countEl.textContent = n;
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
+    }
+
+    function scoreToCafeteriaSize(avg) {
+      if (avg < 0.75) return 'small';
+      if (avg < 1.5) return 'normal';
+      return 'large';
+    }
+
+    function updateCafeteriaUI() {
+      const size = state.cafeteriaSize || 'normal';
+      const info = CAFETERIA_SIZE_INFO[size];
+      cafeteriaSizeSelect.value = size;
+      document.getElementById('cafeteriaSizeHint').textContent = info.desc;
+      updateCalibrationUI();
+    }
+
+    function updateCalibrationUI() {
+      const cal = state.calibration || { queueOffset: 0, sampleCount: 0 };
+      const statusEl = document.getElementById('calibrationStatus');
+      const modalHint = document.getElementById('calibrationModalHint');
+      let text;
+      if (cal.sampleCount === 0) {
+        text = '校准：尚未反馈';
+      } else {
+        const sign = cal.queueOffset >= 0 ? '+' : '';
+        text = `校准：已反馈 ${cal.sampleCount} 次，排队 ${sign}${Math.round(cal.queueOffset)} 分钟`;
+      }
+      statusEl.textContent = text;
+      if (modalHint) modalHint.textContent = cal.sampleCount > 0 ? text : '吃完回来填实际等待';
+    }
+
+    function submitCalibration(actualMinutes) {
+      if (!lastPredictedWait || !actualMinutes) {
+        flashToast('请先抽奖，再填写实际等待时间');
+        return false;
+      }
+      const actual = Math.max(1, Math.min(120, parseInt(actualMinutes, 10)));
+      const error = actual - lastPredictedWait.total;
+      const cal = state.calibration;
+      cal.sampleCount += 1;
+      cal.queueOffset = cal.queueOffset * 0.65 + error * 0.35;
+      cal.history.unshift({
+        dish: lastWinDish?.name || '',
+        predicted: lastPredictedWait.total,
+        actual,
+        at: new Date().toISOString(),
+      });
+      cal.history = cal.history.slice(0, 30);
+      saveState();
+      updateCalibrationUI();
+      document.getElementById('actualWaitInput').value = '';
+      flashToast(`校准成功！排队预测已${error >= 0 ? '上调' : '下调'} ${Math.abs(Math.round(error))} 分钟 📊`);
+      return true;
+    }
+
+    function closeResultModal() {
+      const modal = document.getElementById('resultModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getCareMessages() {
+      const list = Array.isArray(state.careMessages) && state.careMessages.length
+        ? state.careMessages
+        : DEFAULT_CARE_MESSAGES;
+      return list.map(s => String(s).trim()).filter(Boolean);
+    }
+
+    function pickRandomCareQuote() {
+      const messages = getCareMessages();
+      if (messages.length === 0) return DEFAULT_CARE_MESSAGES[0];
+      if (messages.length === 1) return messages[0];
+      let next;
+      do {
+        next = messages[Math.floor(Math.random() * messages.length)];
+      } while (next === lastCareQuote);
+      lastCareQuote = next;
+      return next;
+    }
+
+    function refreshCareQuote(animate = true) {
+      const el = document.getElementById('careQuoteText');
+      if (!el) return;
+      const quote = pickRandomCareQuote();
+      if (!animate) {
+        el.textContent = quote;
+        return;
+      }
+      el.style.opacity = '0';
+      setTimeout(() => {
+        el.textContent = quote;
+        el.style.opacity = '1';
+      }, 180);
+    }
+
+    function syncCareMessagesInput() {
+      const ta = document.getElementById('careMessagesInput');
+      if (ta) ta.value = getCareMessages().join('\n');
+    }
+
+    function saveCareMessagesFromInput() {
+      const lines = document.getElementById('careMessagesInput').value
+        .split(/\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (lines.length === 0) {
+        flashToast('至少保留一条文案');
+        return;
+      }
+      state.careMessages = lines;
+      saveState();
+      lastCareQuote = '';
+      refreshCareQuote();
+      flashToast('关怀文案已保存');
+    }
+
+    function resetCareMessagesToDefault() {
+      state.careMessages = [...DEFAULT_CARE_MESSAGES];
+      saveState();
+      syncCareMessagesInput();
+      lastCareQuote = '';
+      refreshCareQuote();
+      flashToast('已恢复默认文案');
+    }
+
+    function updateCareBanner() {
+      const banner = document.getElementById('careBanner');
+      const msg = CARE_MESSAGES[state.bodyStatus];
+      if (msg) {
+        banner.textContent = msg;
+        banner.classList.remove('hidden');
+      } else {
+        banner.textContent = '';
+        banner.classList.add('hidden');
+      }
+    }
+
+    function updateHealthBarUI() {
+      document.querySelectorAll('.health-btn').forEach(btn => {
+        const h = btn.dataset.health;
+        if (h === 'reset') {
+          btn.classList.toggle('active', !state.bodyStatus);
+          return;
+        }
+        btn.classList.toggle('active', state.bodyStatus === h);
+      });
+    }
+
+    function setBodyStatus(status) {
+      if (status === 'reset') {
+        state.bodyStatus = '';
+      } else {
+        state.bodyStatus = status;
+        if (status === 'spicy') {
+          currentFilter = '清淡';
+        }
+      }
+      rejectedThisSession.clear();
+      saveState();
+      updateCareBanner();
+      updateHealthBarUI();
+      renderFilterBar();
+      drawWheel();
+    }
+
+    document.querySelectorAll('.health-btn').forEach(btn => {
+      btn.addEventListener('click', () => setBodyStatus(btn.dataset.health));
+    });
+
+    function renderOnboardingStep() {
+      const q = ONBOARDING_QUESTIONS[onboardStep];
+      document.getElementById('onboardStepLabel').textContent = `问题 ${onboardStep + 1}/${ONBOARDING_QUESTIONS.length}`;
+      document.getElementById('onboardTitle').textContent = q.title;
+      document.getElementById('onboardDesc').textContent = q.desc;
+      document.getElementById('onboardDots').innerHTML = ONBOARDING_QUESTIONS.map((_, i) =>
+        `<span class="w-2 h-2 rounded-full ${i <= onboardStep ? 'bg-[#FF8E53]' : 'bg-stone-200'}"></span>`
+      ).join('');
+      const optsEl = document.getElementById('onboardOptions');
+      optsEl.innerHTML = q.options.map((opt, i) =>
+        `<button type="button" data-idx="${i}" class="onboard-opt w-full text-left px-4 py-3 rounded-[20px] border-2 border-[#FFF5EB] bg-white/80 text-sm text-stone-700 transition-all active:scale-[0.99]">${opt.text}</button>`
+      ).join('');
+      const nextBtn = document.getElementById('onboardNext');
+      nextBtn.disabled = true;
+      nextBtn.textContent = onboardStep < ONBOARDING_QUESTIONS.length - 1 ? '下一题' : '查看结果';
+      optsEl.querySelectorAll('.onboard-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          optsEl.querySelectorAll('.onboard-opt').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          onboardScores[onboardStep] = q.options[parseInt(btn.dataset.idx, 10)].score;
+          nextBtn.disabled = false;
+        });
+      });
+    }
+
+    function showOnboarding(forceRetake = false) {
+      onboardStep = 0;
+      onboardScores = [];
+      document.getElementById('onboardingQuiz').classList.remove('hidden');
+      document.getElementById('onboardingResult').classList.add('hidden');
+      const modal = document.getElementById('onboardingModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderOnboardingStep();
+    }
+
+    function finishOnboarding() {
+      const avg = onboardScores.reduce((a, b) => a + b, 0) / onboardScores.length;
+      const size = scoreToCafeteriaSize(avg);
+      state.cafeteriaSize = size;
+      state.onboardingDone = true;
+      saveState();
+      updateCafeteriaUI();
+      updatePeakBadge();
+      const modal = document.getElementById('onboardingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      flashToast(`已设为${CAFETERIA_SIZE_INFO[size].title} 🏫`);
+    }
+
+    document.getElementById('onboardNext').addEventListener('click', () => {
+      if (onboardScores[onboardStep] === undefined) return;
+      if (onboardStep < ONBOARDING_QUESTIONS.length - 1) {
+        onboardStep += 1;
+        renderOnboardingStep();
+        return;
+      }
+      const avg = onboardScores.reduce((a, b) => a + b, 0) / onboardScores.length;
+      const size = scoreToCafeteriaSize(avg);
+      const info = CAFETERIA_SIZE_INFO[size];
+      document.getElementById('onboardingQuiz').classList.add('hidden');
+      document.getElementById('onboardingResult').classList.remove('hidden');
+      document.getElementById('onboardResultTitle').textContent = `你的食堂：${info.title}`;
+      document.getElementById('onboardResultDesc').textContent = info.desc;
+      state.cafeteriaSize = size;
+    });
+
+    document.getElementById('onboardFinish').addEventListener('click', finishOnboarding);
+    document.getElementById('retakeOnboarding').addEventListener('click', () => showOnboarding(true));
+
+    // ─── Tab / 入口页 ───
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active', 'text-[#EA580C]');
+        b.classList.add('text-stone-400');
+      });
+      const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active', 'text-[#EA580C]');
+        activeBtn.classList.remove('text-stone-400');
+      }
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      if (tab === 'diary') renderDiary();
+    }
+
+    function enterApp(tab) {
+      const landing = document.getElementById('landingPage');
+      landing.classList.add('fade-out');
+      setTimeout(() => {
+        landing.style.display = 'none';
+        document.getElementById('appShell').classList.remove('hidden');
+        switchTab(tab);
+        if (!state.onboardingDone) {
+          showOnboarding();
+        }
+      }, 420);
+    }
+
+    function showLanding() {
+      document.getElementById('appShell').classList.add('hidden');
+      const landing = document.getElementById('landingPage');
+      landing.style.display = 'block';
+      landing.classList.remove('fade-out');
+    }
+
+    document.querySelectorAll('[data-enter]').forEach(btn => {
+      btn.addEventListener('click', () => enterApp(btn.dataset.enter));
+    });
+
+    document.getElementById('backToLanding').addEventListener('click', showLanding);
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('gotoDiary').addEventListener('click', () => switchTab('diary'));
+    document.getElementById('dietTipBanner').addEventListener('click', () => switchTab('diary'));
+    document.getElementById('careQuoteRefresh').addEventListener('click', () => refreshCareQuote());
+    document.getElementById('saveCareMessages').addEventListener('click', saveCareMessagesFromInput);
+    document.getElementById('resetCareMessages').addEventListener('click', resetCareMessagesToDefault);
+    document.getElementById('manualLogBtn').addEventListener('click', () => {
+      const dishId = document.getElementById('manualDishSelect').value;
+      const dish = state.dishes.find(d => d.id === dishId);
+      if (!dish) {
+        flashToast('请先添加菜品');
+        return;
+      }
+      const slot = document.getElementById('manualMealSlot').value;
+      logMeal(dish, slot);
+      flashToast(`已记录 ${slot}：${dish.name}`);
+    });
+    document.getElementById('weekPrev').addEventListener('click', () => {
+      weekOffset -= 1;
+      renderDiary();
+      updateDietTipBanner();
+    });
+    document.getElementById('weekNext').addEventListener('click', () => {
+      if (weekOffset >= 0) return;
+      weekOffset += 1;
+      renderDiary();
+      updateDietTipBanner();
+    });
+
+    function renderTagManage() {
+      const el = document.getElementById('tagManageList');
+      if (state.tags.length === 0) {
+        el.innerHTML = '<span class="text-xs text-stone-400">暂无标签</span>';
+        return;
+      }
+      el.innerHTML = state.tags.map(tag => {
+        const builtin = isBuiltinTag(tag);
+        const pillClass = builtin ? 'tag-pill-builtin' : 'bg-[#FFF5EB] text-stone-600';
+        const deleteBtn = builtin
+          ? ''
+          : `<button type="button" class="delete-tag ml-1 -mr-1 w-4 h-4 rounded-full bg-stone-200 hover:bg-rose-400 hover:text-white text-stone-600 text-xs leading-4 transition-colors" data-tag="${escapeHtml(tag)}" title="删除">×</button>`;
+        return `<span class="inline-flex items-center gap-0.5 text-xs px-2.5 py-1 rounded-full font-medium ${pillClass}">${escapeHtml(tag)}${deleteBtn}</span>`;
+      }).join('');
+      el.querySelectorAll('.delete-tag').forEach(btn => {
+        btn.addEventListener('click', () => removeTag(btn.dataset.tag));
+      });
+    }
+
+    function renderImportTagPicker() {
+      const el = document.getElementById('importTagPicker');
+      if (state.tags.length === 0) {
+        el.innerHTML = '<span class="text-xs text-stone-400">请先添加标签</span>';
+        return;
+      }
+      el.innerHTML = state.tags.map(tag =>
+        `<label class="import-tag-chip cursor-pointer">
+          <input type="checkbox" class="hidden import-tag-check" value="${escapeHtml(tag)}" />
+          <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-[#FFF5EB] text-stone-500 transition-all">${escapeHtml(tag)}</span>
+        </label>`
+      ).join('');
+    }
+
+    function getImportSelectedTags() {
+      return [...document.querySelectorAll('.import-tag-check:checked')].map(el => el.value);
+    }
+
+    document.getElementById('addTagBtn').addEventListener('click', () => {
+      const input = document.getElementById('newTagInput');
+      if (addTag(input.value)) input.value = '';
+    });
+
+    document.getElementById('newTagInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const input = document.getElementById('newTagInput');
+        if (addTag(input.value)) input.value = '';
+      }
+    });
+
+    function renderWalletBar() {
+      const bar = document.getElementById('walletBar');
+      bar.innerHTML = WALLET_OPTIONS.map(w => {
+        const isActive = currentWallet === w.id;
+        const cls = isActive ? `capsule-on ${w.activeClass}` : '';
+        return `<button type="button" data-wallet="${w.id}" class="wallet-btn capsule px-3 py-1.5 text-xs font-medium ${cls}">${w.label}</button>`;
+      }).join('');
+      bar.querySelectorAll('.wallet-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentWallet = btn.dataset.wallet;
+          state.walletMode = currentWallet;
+          rejectedThisSession.clear();
+          saveState();
+          renderWalletBar();
+          updateBudgetCustomRow();
+          drawWheel();
+        });
+      });
+      updateBudgetCustomRow();
+    }
+
+    function updateBudgetCustomRow() {
+      const row = document.getElementById('budgetCustomRow');
+      const label = document.getElementById('budgetCustomLabel');
+      const input = document.getElementById('budgetCustomInput');
+      const suffix = document.getElementById('budgetCustomSuffix');
+      if (currentWallet === 'broke') {
+        row.classList.remove('hidden');
+        label.textContent = '上限：';
+        input.value = state.budgetMax ?? 15;
+        suffix.textContent = '以内';
+      } else if (currentWallet === 'rich') {
+        row.classList.remove('hidden');
+        label.textContent = '下限：';
+        input.value = state.budgetMin ?? 20;
+        suffix.textContent = '以上';
+      } else {
+        row.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('budgetCustomInput').addEventListener('change', e => {
+      const val = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 15));
+      e.target.value = val;
+      if (currentWallet === 'broke') {
+        state.budgetMax = val;
+      } else if (currentWallet === 'rich') {
+        state.budgetMin = val;
+      }
+      saveState();
+      rejectedThisSession.clear();
+      drawWheel();
+    });
+
+    function renderFilterBar() {
+      if (state.bodyStatus === 'spicy') {
+        currentFilter = '清淡';
+      }
+      const bar = document.getElementById('filterBar');
+      bar.innerHTML = getFilterOptions().map(f => {
+        const isActive = f === currentFilter;
+        const locked = state.bodyStatus === 'spicy' && f !== '清淡';
+        return `<button data-filter="${f}" class="filter-btn capsule px-3 py-1.5 text-xs font-medium ${isActive ? 'capsule-on' : ''} ${locked ? 'opacity-40 pointer-events-none' : ''}">${escapeHtml(f)}</button>`;
+      }).join('');
+      bar.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.bodyStatus === 'spicy') return;
+          currentFilter = btn.dataset.filter;
+          rejectedThisSession.clear();
+          renderFilterBar();
+          drawWheel();
+        });
+      });
+    }
+
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+
+    function updateSpinButton() {
+      const pool = getSpinPool();
+      const filtered = getFilteredDishes();
+      const hasAnyDishes = state.dishes.length > 0;
+      if (!hasAnyDishes) {
+        spinBtn.innerHTML = '暂无<br/>菜品';
+      } else if (filtered.length === 0) {
+        spinBtn.innerHTML = '调整<br/>筛选';
+      } else if (pool.length === 0) {
+        spinBtn.innerHTML = '都已<br/>跳过';
+      } else {
+        spinBtn.innerHTML = '开始<br/>抽奖';
+      }
+    }
+
+    function updateEmptyWheelTip() {
+      const tip = document.getElementById('emptyWheelTip');
+      const title = document.getElementById('emptyWheelTitle');
+      const desc = document.getElementById('emptyWheelDesc');
+      const filtered = getFilteredDishes();
+      const hasAny = state.dishes.length > 0;
+
+      if (!hasAny) {
+        title.textContent = '还没有菜品';
+        desc.textContent = '去菜品管理导入菜单';
+        tip.classList.remove('hidden');
+        return;
+      }
+      if (filtered.length === 0) {
+        title.textContent = '当前筛选无菜品';
+        desc.textContent = '调整筛选或去菜品管理修改';
+        tip.classList.remove('hidden');
+        return;
+      }
+      tip.classList.add('hidden');
+    }
+
+    function drawWheel() {
+      const dishes = getSpinPool();
+      const count = dishes.length;
+      const totalFiltered = getFilteredDishes().length;
+      document.getElementById('wheelCount').textContent = count;
+      updateEmptyWheelTip();
+      updateSkipHint();
+      updateSpinButton();
+      spinBtn.disabled = count === 0 || isSpinning;
+
+      const size = canvas.width;
+      const cx = size / 2, cy = size / 2, r = size / 2 - 8;
+
+      ctx.clearRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((wheelRotation * Math.PI) / 180);
+      ctx.translate(-cx, -cy);
+
+      if (count === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFF5EB';
+        ctx.fill();
+        ctx.fillStyle = '#78716c';
+        ctx.font = '13px "Noto Sans SC", sans-serif';
+        ctx.textAlign = 'center';
+        let msg, msg2 = '';
+        if (state.dishes.length === 0) {
+          msg = '暂无菜品';
+        } else if (totalFiltered === 0) {
+          msg = '无符合条件';
+          msg2 = '调整筛选';
+        } else {
+          msg = '都已跳过啦';
+        }
+        ctx.fillText(msg, cx, msg2 ? cy - 8 : cy);
+        if (msg2) ctx.fillText(msg2, cx, cy + 10);
+        ctx.restore();
+        return;
+      }
+
+      const slice = (Math.PI * 2) / count;
+      dishes.forEach((dish, i) => {
+        const start = i * slice - Math.PI / 2;
+        const end = start + slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 12px "Noto Sans SC", sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.3)';
+        ctx.shadowBlur = 3;
+        const label = dish.name.length > 5 ? dish.name.slice(0, 5) + '…' : dish.name;
+        ctx.fillText(label, r - 14, 4);
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    function spinWheel() {
+      const dishes = getSpinPool();
+      if (dishes.length === 0 || isSpinning) {
+        if (getFilteredDishes().length === 0 && state.dishes.length > 0) {
+          flashToast('当前筛选下没有菜品，请调整预算或口味');
+        } else if (getFilteredDishes().length > 0 && dishes.length === 0) {
+          flashToast('候选菜都被跳过了，已重置跳过列表');
+          rejectedThisSession.clear();
+          drawWheel();
+        }
+        return;
+      }
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const winIndex = Math.floor(Math.random() * dishes.length);
+      const sliceDeg = 360 / dishes.length;
+      const targetDeg = 360 - (winIndex * sliceDeg + sliceDeg / 2);
+      const extraSpins = 5 + Math.floor(Math.random() * 3);
+      const totalRotate = extraSpins * 360 + targetDeg - (wheelRotation % 360);
+      const startRot = wheelRotation;
+      const endRot = wheelRotation + totalRotate;
+      const duration = 4200;
+      const startTime = performance.now();
+
+      function easeOut(t) {
+        return 1 - Math.pow(1 - t, 4);
+      }
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        wheelRotation = startRot + totalRotate * easeOut(progress);
+        drawWheel();
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          wheelRotation = endRot;
+          drawWheel();
+          isSpinning = false;
+          spinBtn.disabled = false;
+          showResult(dishes[winIndex]);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    spinBtn.addEventListener('click', spinWheel);
+
+    function burstConfetti() {
+      const cvs = document.getElementById('confettiCanvas');
+      const cctx = cvs.getContext('2d');
+      cvs.width = window.innerWidth;
+      cvs.height = window.innerHeight;
+      confettiAnimating = true;
+
+      const colors = ['#FF8E53', '#F472B6', '#FB923C', '#4ade80', '#FBBF24', '#38bdf8'];
+      const particles = [];
+      const cx = cvs.width / 2;
+      const cy = cvs.height * 0.45;
+      const count = 120;
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 10;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          rotV: (Math.random() - 0.5) * 12,
+          life: 1,
+        });
+      }
+
+      const start = performance.now();
+      const duration = 2200;
+
+      function frame(now) {
+        if (!confettiAnimating) {
+          cctx.clearRect(0, 0, cvs.width, cvs.height);
+          return;
+        }
+        cctx.clearRect(0, 0, cvs.width, cvs.height);
+        const elapsed = now - start;
+        const progress = elapsed / duration;
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18;
+          p.vx *= 0.99;
+          p.rot += p.rotV;
+          p.life = Math.max(0, 1 - progress);
+
+          cctx.save();
+          cctx.translate(p.x, p.y);
+          cctx.rotate((p.rot * Math.PI) / 180);
+          cctx.globalAlpha = p.life;
+          cctx.fillStyle = p.color;
+          cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cctx.restore();
+        });
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          confettiAnimating = false;
+          cctx.clearRect(0, 0, cvs.width, cvs.height);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function showResult(dish) {
+      burstConfetti();
+      lastWinDish = dish;
+      const w = calcWaitTime(dish);
+      lastPredictedWait = w;
+      document.getElementById('resultName').textContent = dish.name;
+      document.getElementById('resultPrice').textContent = `💰 ¥${getDishPrice(dish).toFixed(0)}`;
+      document.getElementById('resultWait').textContent = `⏱️ 预计总等待 ${w.total} 分钟`;
+      document.getElementById('resultBreakdown').textContent =
+        `做菜约 ${w.cookTime} 分钟（基础 ${w.baseTime}${w.tagBonus ? ' + 标签 ' + w.tagBonus : ''}）· 排队约 ${w.queueMinutes} 分钟`;
+
+      const tagHint = document.getElementById('resultTagHint');
+      if (w.tagBonus > 0) {
+        tagHint.textContent = `🍳 含标签复杂度加成 +${w.tagBonus} 分钟`;
+        tagHint.classList.remove('hidden');
+      } else {
+        tagHint.classList.add('hidden');
+      }
+
+      const peakEl = document.getElementById('resultPeak');
+      if (w.isBusy) {
+        peakEl.textContent = `🔥 ${w.periodLabel}（${w.hint}）`;
+        peakEl.classList.remove('hidden');
+      } else {
+        peakEl.classList.add('hidden');
+      }
+
+      document.getElementById('actualWaitInput').value = '';
+      document.getElementById('logMealSlot').value = detectMealSlot();
+      updateCalibrationUI();
+      refreshCareQuote();
+
+      const modal = document.getElementById('resultModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('acceptModal').addEventListener('click', () => {
+      const val = document.getElementById('actualWaitInput').value.trim();
+      if (val) submitCalibration(val);
+      if (lastWinDish) {
+        const slot = document.getElementById('logMealSlot').value || detectMealSlot();
+        logMeal(lastWinDish, slot);
+        flashToast(`已记录 ${slot}：${lastWinDish.name}`);
+      }
+      closeResultModal();
+    });
+
+    document.getElementById('rejectModal').addEventListener('click', () => {
+      if (!lastWinDish) return;
+      rejectedThisSession.add(lastWinDish.id);
+      closeResultModal();
+      updateSkipHint();
+      drawWheel();
+      const pool = getSpinPool();
+      if (pool.length === 0) {
+        flashToast('没有更多候选了，已清空跳过列表');
+        rejectedThisSession.clear();
+        drawWheel();
+        return;
+      }
+      flashToast(`已跳过「${lastWinDish.name}」，再来一次 🎡`);
+      setTimeout(() => spinWheel(), 300);
+    });
+
+    document.getElementById('submitCalibration').addEventListener('click', () => {
+      const val = document.getElementById('actualWaitInput').value.trim();
+      if (!val) {
+        flashToast('请填写实际等待分钟数');
+        return;
+      }
+      submitCalibration(val);
+    });
+
+    function renderDishList() {
+      const list = document.getElementById('dishList');
+      const empty = document.getElementById('emptyDishTip');
+      document.getElementById('dishCount').textContent = state.dishes.length + ' 道';
+      empty.classList.toggle('hidden', state.dishes.length > 0);
+
+      list.innerHTML = state.dishes.map(dish => `
+        <div class="cream-card p-4" data-id="${dish.id}">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <span class="font-medium text-stone-800">${escapeHtml(dish.name)}</span>
+            <button class="delete-dish text-rose-400 hover:text-rose-600 text-sm px-2 py-0.5 rounded-lg hover:bg-rose-50 transition-colors" data-id="${dish.id}">删除</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mb-3">
+            ${state.tags.map(tag => `
+              <label class="tag-chip cursor-pointer">
+                <input type="checkbox" class="hidden tag-check" data-id="${dish.id}" data-tag="${escapeHtml(tag)}" ${dish.tags.includes(tag) ? 'checked' : ''} />
+                <span class="inline-block text-xs px-2.5 py-1 rounded-full bg-[#FFF5EB] text-stone-500 transition-all">${escapeHtml(tag)}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div class="flex items-center gap-2 text-sm mb-2 flex-wrap">
+            <span class="text-stone-400 text-xs">价格</span>
+            <div class="flex items-center gap-0.5">
+              <span class="text-emerald-600 text-xs">¥</span>
+              <input type="number" min="1" max="99" step="1" value="${getDishPrice(dish)}" class="dish-price w-14 text-center py-1 text-sm" data-id="${dish.id}" />
+            </div>
+            <span class="text-stone-300">|</span>
+            <span class="text-stone-400 text-xs">做菜时间</span>
+            <input type="number" min="1" max="60" value="${dish.baseTime}" class="base-time w-16 text-center py-1 text-sm" data-id="${dish.id}" />
+            <span class="text-stone-400 text-xs">分钟</span>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('.delete-dish').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dishes = state.dishes.filter(d => d.id !== btn.dataset.id);
+          saveState();
+          renderDishList();
+          drawWheel();
+        });
+      });
+
+      list.querySelectorAll('.tag-check').forEach(input => {
+        input.addEventListener('change', () => {
+          const dish = state.dishes.find(d => d.id === input.dataset.id);
+          if (!dish) return;
+          const tag = input.dataset.tag;
+          if (input.checked) {
+            if (!dish.tags.includes(tag)) dish.tags.push(tag);
+          } else {
+            dish.tags = dish.tags.filter(t => t !== tag);
+          }
+          saveState();
+          drawWheel();
+        });
+      });
+
+      list.querySelectorAll('.base-time').forEach(input => {
+        input.addEventListener('change', () => {
+          const dish = state.dishes.find(d => d.id === input.dataset.id);
+          if (!dish) return;
+          dish.baseTime = Math.max(1, Math.min(60, parseInt(input.value, 10) || 5));
+          input.value = dish.baseTime;
+          saveState();
+        });
+      });
+
+      list.querySelectorAll('.dish-price').forEach(input => {
+        input.addEventListener('change', () => {
+          const dish = state.dishes.find(d => d.id === input.dataset.id);
+          if (!dish) return;
+          dish.price = Math.max(1, Math.min(99, parseInt(input.value, 10) || 15));
+          input.value = dish.price;
+          saveState();
+          drawWheel();
+        });
+      });
+
+      if (!document.getElementById('tab-diary').classList.contains('hidden')) {
+        renderDiary();
+      }
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      const text = document.getElementById('importText').value.trim();
+      if (!text) return;
+      const names = text.split(/[,，\n\r]+/).map(s => s.trim()).filter(Boolean);
+      const importTags = getImportSelectedTags();
+      const added = bulkImportDishes(names.map(name => ({ name, tags: importTags, baseTime: 5, price: 15 })));
+      document.getElementById('importText').value = '';
+      if (added > 0) {
+        flashToast(`成功导入 ${added} 道菜品 🎉`);
+      } else {
+        flashToast('这些菜品已在列表中啦');
+      }
+    });
+
+    document.querySelectorAll('.quick-import-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pack = QUICK_IMPORT_PACKS[btn.dataset.pack];
+        if (!pack) return;
+        const added = bulkImportDishes(pack);
+        if (added > 0) {
+          flashToast(`一键导入 ${added} 道新菜品 ✨`);
+        } else {
+          flashToast('该套餐菜品已全部在列表中');
+        }
+      });
+    });
+
+    function flashToast(msg) {
+      const t = document.createElement('div');
+      t.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-stone-800 text-white text-sm px-4 py-2 rounded-full shadow-lg';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2000);
+    }
+
+    function isAlarmActive() {
+      return Array.isArray(state.alarm.weekdays) && state.alarm.weekdays.length > 0;
+    }
+
+    function isTodayScheduled() {
+      return state.alarm.weekdays.includes(new Date().getDay());
+    }
+
+    function isAlarmTimePassedToday() {
+      const now = new Date();
+      const [ah, am] = state.alarm.time.split(':').map(Number);
+      return now.getHours() * 60 + now.getMinutes() >= ah * 60 + am;
+    }
+
+    function renderWeekdayPicker() {
+      const el = document.getElementById('weekdayPicker');
+      el.innerHTML = WEEKDAY_LABELS.map(({ day, label }) => {
+        const active = state.alarm.weekdays.includes(day);
+        return `<button type="button" class="weekday-btn ${active ? 'active' : ''}" data-day="${day}">${label}</button>`;
+      }).join('');
+      el.querySelectorAll('.weekday-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const day = parseInt(btn.dataset.day, 10);
+          const idx = state.alarm.weekdays.indexOf(day);
+          if (idx >= 0) {
+            state.alarm.weekdays.splice(idx, 1);
+          } else {
+            state.alarm.weekdays.push(day);
+          }
+          saveState();
+          renderWeekdayPicker();
+          syncAlarmLoop();
+          updateAlarmStatus();
+        });
+      });
+    }
+
+    function updateCustomAudioUI() {
+      const nameEl = document.getElementById('customAudioName');
+      const select = document.getElementById('ringtoneSelect');
+      select.value = state.alarm.ringtone || 'default';
+      if (state.alarm.customAudioName && state.alarm.customAudioData) {
+        nameEl.textContent = `🎶 ${state.alarm.customAudioName}`;
+        nameEl.classList.remove('hidden');
+      } else {
+        nameEl.classList.add('hidden');
+      }
+    }
+
+    function updateAlarmStatus() {
+      const status = document.getElementById('alarmStatus');
+      const sub = document.getElementById('alarmStatusSub');
+      const box = document.getElementById('alarmStatusBox');
+
+      if (!isAlarmActive()) {
+        status.textContent = '请至少选择一天';
+        sub.textContent = '';
+        box.className = 'rounded-[20px] px-4 py-3 text-center bg-[#FFF5EB]';
+        status.className = 'text-sm font-medium text-stone-400';
+        return;
+      }
+
+      const timeStr = state.alarm.time;
+      const sortedDays = [...state.alarm.weekdays].sort((a, b) => (a || 7) - (b || 7));
+      const daysText = state.alarm.weekdays.length === 7
+        ? '每天'
+        : `每周 ${sortedDays.map(d => WEEKDAY_LABELS.find(w => w.day === d)?.label).join('、')}`;
+
+      if (!isTodayScheduled()) {
+        status.textContent = '今天无闹钟';
+        sub.textContent = `${daysText} · ${timeStr}`;
+        box.className = 'rounded-[20px] px-4 py-3 text-center bg-[#FFF5EB]';
+        status.className = 'text-sm font-medium text-sky-600';
+        return;
+      }
+
+      if (alarmFiredToday && lastAlarmDate === new Date().toDateString()) {
+        status.textContent = '今日已响';
+        sub.textContent = '明天见';
+        box.className = 'rounded-[20px] px-4 py-3 text-center bg-[#FFF5EB]';
+        status.className = 'text-sm font-medium text-emerald-600';
+        return;
+      }
+
+      if (!isAlarmTimePassedToday()) {
+        status.textContent = `今天 ${timeStr} 响铃`;
+        sub.textContent = `${daysText}`;
+        box.className = 'rounded-[20px] px-4 py-3 text-center bg-[#FFF5EB]';
+        status.className = 'text-sm font-medium text-stone-800';
+        return;
+      }
+
+      status.textContent = '今日时间已过';
+      sub.textContent = '下次在勾选日继续响铃';
+      box.className = 'rounded-[20px] px-4 py-3 text-center bg-[#FFF5EB]';
+      status.className = 'text-sm font-medium text-stone-500';
+    }
+
+    function getAudioContext() {
+      return new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playTone(ac, freq, start, duration, type, volume) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, ac.currentTime + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + start + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(ac.currentTime + start);
+      osc.stop(ac.currentTime + start + duration);
+    }
+
+    function stopCustomAudio() {
+      if (customAudioPlayer) {
+        customAudioPlayer.pause();
+        customAudioPlayer.currentTime = 0;
+        customAudioPlayer = null;
+      }
+    }
+
+    function playDefaultBeep(ac) {
+      [0, 0.15, 0.3].forEach((delay, i) => {
+        playTone(ac, i % 2 === 0 ? 880 : 660, delay, 0.12, 'square', 0.15);
+      });
+    }
+
+    function playUrgentHorn(ac) {
+      const notes = [
+        [523, 0], [659, 0.09], [784, 0.18], [659, 0.27],
+        [880, 0.38], [988, 0.47], [880, 0.56], [1047, 0.68],
+      ];
+      notes.forEach(([f, t]) => playTone(ac, f, t, 0.1, 'square', 0.14));
+    }
+
+    function playGentleBell(ac) {
+      playTone(ac, 523.25, 0, 0.55, 'sine', 0.12);
+      playTone(ac, 659.25, 0.08, 0.45, 'sine', 0.08);
+      playTone(ac, 392, 0.45, 0.75, 'sine', 0.1);
+      playTone(ac, 493.88, 0.52, 0.65, 'sine', 0.07);
+    }
+
+    function playRingtone(type) {
+      stopCustomAudio();
+      const ring = type || state.alarm.ringtone || 'default';
+      if (ring === 'custom' && state.alarm.customAudioData) {
+        customAudioPlayer = new Audio(state.alarm.customAudioData);
+        customAudioPlayer.play().catch(() => flashToast('无法播放自定义音频，请重新上传'));
+        return;
+      }
+      try {
+        const ac = getAudioContext();
+        if (ring === 'urgent') playUrgentHorn(ac);
+        else if (ring === 'gentle') playGentleBell(ac);
+        else playDefaultBeep(ac);
+      } catch (_) {}
+    }
+
+    function showAlarmModal() {
+      playRingtone();
+      const modal = document.getElementById('alarmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('closeAlarmModal').addEventListener('click', () => {
+      stopCustomAudio();
+      const modal = document.getElementById('alarmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    function checkAlarm() {
+      if (!isAlarmActive()) return;
+      if (!isTodayScheduled()) return;
+      const now = new Date();
+      const today = now.toDateString();
+      if (alarmFiredToday && lastAlarmDate === today) return;
+
+      const [ah, am] = state.alarm.time.split(':').map(Number);
+      if (now.getHours() === ah && now.getMinutes() === am) {
+        alarmFiredToday = true;
+        lastAlarmDate = today;
+        state.alarm.lastFiredDate = today;
+        saveState();
+        showAlarmModal();
+        updateAlarmStatus();
+      }
+    }
+
+    function syncAlarmLoop() {
+      if (isAlarmActive()) {
+        startAlarmLoop();
+      } else {
+        stopAlarmLoop();
+      }
+    }
+
+    function startAlarmLoop() {
+      stopAlarmLoop();
+      alarmInterval = setInterval(checkAlarm, 1000);
+    }
+
+    function stopAlarmLoop() {
+      if (alarmInterval) {
+        clearInterval(alarmInterval);
+        alarmInterval = null;
+      }
+    }
+
+    const alarmTimeInput = document.getElementById('alarmTime');
+    alarmTimeInput.value = state.alarm.time;
+    alarmFiredToday = state.alarm.lastFiredDate === new Date().toDateString();
+    lastAlarmDate = state.alarm.lastFiredDate;
+
+    alarmTimeInput.addEventListener('change', () => {
+      state.alarm.time = alarmTimeInput.value;
+      saveState();
+      updateAlarmStatus();
+    });
+
+    document.getElementById('ringtoneSelect').addEventListener('change', e => {
+      state.alarm.ringtone = e.target.value;
+      saveState();
+      updateCustomAudioUI();
+    });
+
+    document.getElementById('previewRingtone').addEventListener('click', () => {
+      if (state.alarm.ringtone === 'custom' && !state.alarm.customAudioData) {
+        flashToast('请先上传自定义音频');
+        return;
+      }
+      playRingtone(state.alarm.ringtone);
+      flashToast('正在试听 🔊');
+    });
+
+    document.getElementById('customAudioInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > MAX_CUSTOM_AUDIO_BYTES) {
+        flashToast('音频请小于 2MB');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state.alarm.customAudioData = reader.result;
+          state.alarm.customAudioName = file.name;
+          state.alarm.ringtone = 'custom';
+          saveState();
+          updateCustomAudioUI();
+          flashToast(`已设置「${file.name}」🎵`);
+        } catch (err) {
+          flashToast('保存失败，请换更小的音频文件');
+        }
+      };
+      reader.onerror = () => flashToast('读取音频失败');
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    renderWeekdayPicker();
+    updateCustomAudioUI();
+    syncAlarmLoop();
+    updateAlarmStatus();
+    setInterval(updateAlarmStatus, 30000);
+
+    const cafeteriaSizeSelect = document.getElementById('cafeteriaSize');
+    cafeteriaSizeSelect.addEventListener('change', () => {
+      state.cafeteriaSize = cafeteriaSizeSelect.value;
+      saveState();
+      updateCafeteriaUI();
+      updatePeakBadge();
+      flashToast('食堂规模已更新');
+    });
+
+    if (state.bodyStatus === 'spicy') {
+      currentFilter = '清淡';
+    }
+
+    updateCafeteriaUI();
+    renderTagManage();
+    renderImportTagPicker();
+    renderFilterBar();
+    renderWalletBar();
+    renderDishList();
+    drawWheel();
+    updatePeakBadge();
+    updateCareBanner();
+    updateHealthBarUI();
+    syncCareMessagesInput();
+    refreshCareQuote(false);
+    renderDiary();
+    updateDietTipBanner();
+    setInterval(updatePeakBadge, 30000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkAlarm();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!confettiAnimating) {
+        const cvs = document.getElementById('confettiCanvas');
+        cvs.width = window.innerWidth;
+        cvs.height = window.innerHeight;
+      }
+    });
+  </script>
+</body>
+</html>
